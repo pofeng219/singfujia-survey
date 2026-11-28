@@ -15,11 +15,39 @@ export const formatAccessLandAddress = (
   subSection?: string,
   number?: string,
 ) => {
-  if (!section && !subSection && !number) return "";
-  const sec = section ? `${section}段` : "";
-  const sub = subSection ? `${sec ? " " : ""}${subSection}小段` : "";
-  const num = number ? `${sec || sub ? " " : ""}${number}號` : "";
+  const rawSec = (section || "").trim();
+  const rawSub = (subSection || "").trim();
+  const rawNum = (number || "").trim();
+  if (!rawSec && !rawSub && !rawNum) return "";
+  const sec = rawSec ? (rawSec.endsWith("段") ? rawSec : `${rawSec}段`) : "";
+  const sub = rawSub
+    ? `${sec ? " " : ""}${rawSub.endsWith("小段") ? rawSub : `${rawSub}小段`}`
+    : "";
+  const num = rawNum
+    ? `${sec || sub ? " " : ""}${rawNum.endsWith("號") ? rawNum : `${rawNum}號`}`
+    : "";
   return `地號：${sec}${sub}${num}`;
+};
+
+const formatMechWeight = (weight?: string) => {
+  const raw = (weight || "").trim();
+  if (!raw) return "_";
+  if (raw === "無" || /(kg|公斤|噸|t)$/i.test(raw)) return raw;
+  return `${raw}kg`;
+};
+
+export const formatMeters = (val?: string, emptyFallback = "") => {
+  const raw = (val || "").trim();
+  if (!raw) return emptyFallback;
+  if (/(m|米|公尺)$/i.test(raw)) return raw;
+  return `${raw}m`;
+};
+
+export const formatCentimeters = (val?: string) => {
+  const raw = (val || "").trim();
+  if (!raw) return "";
+  if (/(公分|cm)$/i.test(raw)) return raw;
+  return `${raw}公分`;
 };
 
 // Local PreviewResult: High contrast, larger text, less vibrant
@@ -262,7 +290,7 @@ export const ParkingContent: React.FC<{
   ) {
     return (
       <div className={`space-y-1 min-w-0 max-w-full break-words [word-break:break-word] [overflow-wrap:anywhere] ${textColor}`}>
-        <span className="font-bold mr-2">車位資訊</span>
+        <span className="font-bold mr-2">停車資訊說明</span>
         {data.factory_parking_desc || ""}
       </div>
     );
@@ -272,8 +300,6 @@ export const ParkingContent: React.FC<{
     if (pt === "坡道機械" && data?.q10_rampMechLoc)
       return `${pt}（${data.q10_rampMechLoc}）`;
     if (pt === "升降機械" && data?.q10_liftMechLoc)
-      return `${pt}（${data.q10_liftMechLoc}）`;
-    if (pt === "塔式車位" && data?.q10_liftMechLoc)
       return `${pt}（${data.q10_liftMechLoc}）`;
     return pt;
   };
@@ -303,8 +329,29 @@ export const ParkingContent: React.FC<{
     return labels.join("、");
   };
 
+  const motoUsageLabel = getParkingMotoUsageLabel();
+  const hasAnyParkingContent =
+    parkingSummary.isNoParking ||
+    parkingSummary.showMethod ||
+    parkingSummary.showNumber ||
+    (parkingSummary.showCarStatus && Boolean(getParkingCarUsageLabel())) ||
+    Boolean(motoUsageLabel) ||
+    parkingSummary.showCarSize ||
+    (parkingSummary.showWeight && !isFactory) ||
+    parkingSummary.showHeight ||
+    (parkingSummary.showLane &&
+      Boolean(
+        data?.q10_laneSection || data?.q10_laneSubSection || data?.q10_laneNumber,
+      )) ||
+    parkingSummary.showCharging;
+
   return (
     <div className={`flex flex-col gap-y-1.5 min-w-0 max-w-full break-words [word-break:break-word] [overflow-wrap:anywhere] ${textColor}`}>
+      {!hasAnyParkingContent && (
+        <div>
+          <span className="font-bold mr-2">車位資訊</span>
+        </div>
+      )}
       {parkingSummary.isNoParking && (
         <div>
           <span className="font-bold mr-2">停車方式</span>
@@ -361,10 +408,12 @@ export const ParkingContent: React.FC<{
         </div>
       )}
       {(parkingSummary.showCarSize ||
-        parkingSummary.showWeight ||
+        (parkingSummary.showWeight && !isFactory) ||
         parkingSummary.showHeight) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <span className="font-bold">汽車車位尺寸</span>
+          {parkingSummary.showCarSize && (
+            <span className="font-bold">汽車車位尺寸</span>
+          )}
           {/* NEW TYPES */}
           {data?.q10_measureType === "實際測量" && (
             <span className="font-medium">[實際測量]</span>
@@ -384,25 +433,26 @@ export const ParkingContent: React.FC<{
             data?.q10_measureType === "依車位資訊告示牌") &&
             parkingSummary.showCarSize && (
               <>
-                <span>長：{data?.q10_dimL || "_"}m</span>
-                <span>寬：{data?.q10_dimW || "_"}m</span>
-                <span>高：{data?.q10_dimH || "_"}m</span>
+                <span>長：{formatMeters(data?.q10_dimL, "_m")}</span>
+                <span>寬：{formatMeters(data?.q10_dimW, "_m")}</span>
+                <span>高：{formatMeters(data?.q10_dimH, "_m")}</span>
               </>
             )}
           {parkingSummary.showWeight && !isFactory && (
-            <span>機械載重：{data?.q10_mechWeight || "_"}kg</span>
+            <span>機械載重：{formatMechWeight(data?.q10_mechWeight)}</span>
           )}
           {parkingSummary.showHeight && (
             <span>
               車道出入口高度：{data?.q10_entryHeight || "_"}
               {data?.q10_entryHeight === "無資訊告示牌" && data?.q10_entryHeight_desc
-                ? ` （${data.q10_entryHeight_desc}）`
+                ? `（${data.q10_entryHeight_desc}）`
                 : ""}
             </span>
           )}
         </div>
       )}
-      {(data?.q10_laneSection || data?.q10_laneSubSection || data?.q10_laneNumber) && (
+      {parkingSummary.showLane &&
+        (data?.q10_laneSection || data?.q10_laneSubSection || data?.q10_laneNumber) && (
         <div>
           <span className="font-bold mr-2">車道經過地號</span>
           <span className="font-medium">
@@ -468,7 +518,7 @@ export const LandDisputeBlock = ({
         data?.land_q3_survey === "界標完整"
       }
     >
-      <span className="font-bold mr-2">土地鑑界與界標現況</span>
+      <span className="font-bold mr-2">近兩年內土地鑑界與界標現況</span>
 
       <PreviewResult
         checked={
@@ -476,7 +526,11 @@ export const LandDisputeBlock = ({
           data?.land_q3_survey === "是" ||
           data?.land_q3_survey === "界標完整"
         }
-        label={`近期已鑑界 (附土地複丈成果圖)${data.land_q3_survey_detail ? "（" + data.land_q3_survey_detail + "）" : ""}${data.land_q3_survey_date ? `，最近一次鑑界時間 (年份)：${data.land_q3_survey_date}年` : ""}`}
+        label={`近期已鑑界（附土地複丈成果圖）${data.land_q3_survey_detail ? "（" + data.land_q3_survey_detail + "）" : ""}${(() => {
+          const d = (data.land_q3_survey_date || "").trim();
+          if (!d) return "";
+          return `，最近一次鑑界時間（年份）：${/^\d+$/.test(d) ? `${d}年` : d}`;
+        })()}`}
         forceSafe={true}
       />
 
@@ -485,7 +539,7 @@ export const LandDisputeBlock = ({
           data?.land_q3_survey === "待查證" ||
           data?.land_q3_survey === "不確定／不知道"
         }
-        label={`待查證 (標位不明／須重測)${data?.land_q3_survey_other ? " （" + data.land_q3_survey_other + "）" : ""}`}
+        label={`待查證（標位不明／須重測）${data?.land_q3_survey_other ? "（" + data.land_q3_survey_other + "）" : ""}`}
         isWarning={true}
       />
 
@@ -503,7 +557,7 @@ export const LandDisputeBlock = ({
         checked={
           data?.land_q3_survey === "從未鑑界" || data?.land_q3_survey === "否"
         }
-        label={data?.land_q3_survey === "否" ? "否 (或年代久遠)" : "從未鑑界"}
+        label={data?.land_q3_survey === "否" ? "否（或年代久遠）" : "從未鑑界"}
         isWarning={true}
       />
     </CheckRow>
@@ -559,7 +613,7 @@ export const LandExproBlock = ({
         checked={
           data?.land_q4_expro === "是" || data?.land_q4_expro === "屬範圍內"
         }
-        label={`屬範圍內${data?.land_q4_expro_other ? ` （${data.land_q4_expro_other}）` : ""}`}
+        label={`屬範圍內${data?.land_q4_expro_other ? `（${data.land_q4_expro_other}）` : ""}`}
         isWarning={true}
       />
       <PreviewResult
@@ -567,7 +621,7 @@ export const LandExproBlock = ({
           data?.land_q4_expro === "待查證" ||
           data?.land_q4_expro === "查詢中／不確定"
         }
-        label={`待查證${data?.land_q4_expro_other ? ` （${data.land_q4_expro_other}）` : ""}`}
+        label={`待查證${data?.land_q4_expro_other ? `（${data.land_q4_expro_other}）` : ""}`}
         isWarning={true}
       />
     </CheckRow>
@@ -588,7 +642,7 @@ export const LandExproBlock = ({
           data?.land_q4_resurvey === "是" ||
           data?.land_q4_resurvey === "屬範圍內"
         }
-        label={`屬範圍內${data?.land_q4_resurvey_other ? ` （${data.land_q4_resurvey_other}）` : ""}`}
+        label={`屬範圍內${data?.land_q4_resurvey_other ? `（${data.land_q4_resurvey_other}）` : ""}`}
         isWarning={true}
       />
       <PreviewResult
@@ -596,25 +650,13 @@ export const LandExproBlock = ({
           data?.land_q4_resurvey === "待查證" ||
           data?.land_q4_resurvey === "查詢中／不確定"
         }
-        label={`待查證${data?.land_q4_resurvey_other ? ` （${data.land_q4_resurvey_other}）` : ""}`}
+        label={`待查證${data?.land_q4_resurvey_other ? `（${data.land_q4_resurvey_other}）` : ""}`}
         isWarning={true}
       />
     </CheckRow>
   </>
 );
 
-export const LandDisputeExproPreview = ({
-  data,
-  titles,
-}: {
-  data: SurveyData;
-  titles: { q3: string; q4: string };
-}) => (
-  <>
-    <LandDisputeBlock data={data} title={titles.q3} />
-    <LandExproBlock data={data} title={titles.q4} />
-  </>
-);
 
 export const LandAccessPreviewBuildingStyle = ({
   data,
@@ -650,10 +692,10 @@ export const LandAccessPreviewBuildingStyle = ({
     <>
       <SectionHeader title={title} />
       <CheckRow checked={isNormal && !isPrivateRoad}>
-        <span className="font-bold mr-2">進出現況</span>
+        <span className="font-bold mr-2">進出通行現況</span>
         <PreviewResult
           checked={isNormal}
-          label={`通行順暢${ownership || protection || protectionDesc ? ` [${ownership || ""}${protection ? "／" + protection : ""}${protectionDesc ? ` （${protectionDesc}）` : ""}]` : ""}${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number) ? ` ${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number)}` : ""}`}
+          label={`通行順暢${ownership || protection || protectionDesc ? ` [${ownership || ""}${protection ? "／" + protection : ""}${protectionDesc ? `（${protectionDesc}）` : ""}]` : ""}${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number) ? ` ${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number)}` : ""}`}
           isWarning={isPrivateRoad}
           forceSafe={!isPrivateRoad}
         />
@@ -675,8 +717,17 @@ export const LandAccessPreviewBuildingStyle = ({
           }
           isWarning={true}
         />
+        <PreviewResult
+          checked={access === "其他未列項目"}
+          label={
+            abnormalDesc
+              ? `其他未列項目：${abnormalDesc}`
+              : "其他未列項目"
+          }
+          isWarning={true}
+        />
       </CheckRow>
-      {(isNormal || isAbnormal) && (roadMat || roadWidth || buildingLine || ditch) && (
+      {(isNormal || isAbnormal || access === "其他未列項目") && (roadMat || roadWidth || buildingLine || ditch) && (
         <CheckRow checked={!hasRoadWarning}>
           {(() => {
             const items = [];
@@ -687,14 +738,14 @@ export const LandAccessPreviewBuildingStyle = ({
                    label="路面材質"
                    suffix={
                      roadMat === "其他未列項目" || roadMat === "其他"
-                       ? `: ${roadMatOther ? `其他未列項目：${roadMatOther}` : "其他未列項目"}`
-                       : `: ${roadMat}`
+                       ? `：${roadMatOther ? `其他未列項目：${roadMatOther}` : "其他未列項目"}`
+                       : `：${roadMat}`
                    }
                    forceSafe={true}
                  />
                );
             }
-            if (roadWidth) items.push(<span className="font-bold border-l-0">路寬:{roadWidth}米</span>);
+            if (roadWidth?.trim()) items.push(<span className="font-bold border-l-0">路寬：{formatMeters(roadWidth)}</span>);
             if (buildingLine) {
               const buildingLineLabel =
                 buildingLine === "其他未列項目"
@@ -706,7 +757,7 @@ export const LandAccessPreviewBuildingStyle = ({
               items.push(
                 <PreviewResult
                   checked={true}
-                  label={`建築線:${buildingLineLabel}`}
+                  label={`建築線：${buildingLineLabel}`}
                   isWarning={isBLWarning}
                   forceSafe={!isBLWarning}
                 />
@@ -720,8 +771,8 @@ export const LandAccessPreviewBuildingStyle = ({
                    label="排水溝"
                    suffix={
                      ditch === "其他未列項目" || ditch === "其他"
-                       ? `: ${ditchOther ? `其他未列項目：${ditchOther}` : "其他未列項目"}`
-                       : `: ${ditch}`
+                       ? `：${ditchOther ? `其他未列項目：${ditchOther}` : "其他未列項目"}`
+                       : `：${ditch}`
                    }
                    isWarning={isDitchWarning}
                    forceSafe={!isDitchWarning}

@@ -15,7 +15,7 @@ export interface StepProps {
 
 
 export const getFactoryHeightLabel = (pType: string) => {
-    if (pType === "立體化廠辦大樓" || pType === "標準廠房(工業園區內)") return "樑下淨高／樓層高度";
+    if (pType === "立體化廠辦大樓" || pType === "連棟／分組式標準廠房") return "樑下淨高／樓層高度";
     return "滴水高度";
 };
 

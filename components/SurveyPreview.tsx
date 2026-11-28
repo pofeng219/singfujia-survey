@@ -61,7 +61,6 @@ const getParkingPreviewBlocks = (
             !!data?.q10_hasParkTypeOther
           }
         >
-          <span className="font-bold mr-2">車位資訊</span>
           <ParkingContent
             data={data}
             parkingSummary={parkingSummary}
@@ -120,51 +119,53 @@ const getParkingPreviewBlocks = (
         <SectionHeader title="2. 重要環境設施與常見環境抗性設施" />
         <CheckRow checked={!!data?.q16_noFacilities}>
           <span className="font-bold mr-2 shrink-0">重要環境設施</span>
-          {data?.q16_noFacilities && (
-            <span className="font-medium">無重要環境設施</span>
-          )}
+          <PreviewResult
+            checked={!!data?.q16_noFacilities}
+            label="無重要環境設施"
+          />
           {!data?.q16_noFacilities &&
-            data?.q16_items &&
-            data.q16_items.length > 0 && (
-              <span className="font-medium mr-2">
-                {data.q16_items.join("、")}
-              </span>
+            ((data?.q16_items && data.q16_items.length > 0) ||
+              data?.q16_hasOther) && (
+              <PreviewResult
+                checked={true}
+                label={[
+                  ...(data?.q16_items || []),
+                  ...(data?.q16_hasOther
+                    ? [
+                        data.q16_other
+                          ? `其他未列項目：${data.q16_other}`
+                          : "其他未列項目",
+                      ]
+                    : []),
+                ].join("、")}
+                isWarning={true}
+              />
             )}
-          {data?.q16_hasOther && (
-            <PreviewResult
-              checked={!!data?.q16_hasOther}
-              label={
-                data.q16_other
-                  ? `其他未列項目：${data.q16_other}`
-                  : "其他未列項目"
-              }
-              isWarning={true}
-            />
-          )}
         </CheckRow>
         <CheckRow checked={!!data?.q16_2_noFacilities}>
           <span className="font-bold mr-2 shrink-0">常見環境抗性設施</span>
-          {data?.q16_2_noFacilities && (
-            <span className="font-medium">無常見環境抗性設施</span>
-          )}
+          <PreviewResult
+            checked={!!data?.q16_2_noFacilities}
+            label="無常見環境抗性設施"
+          />
           {!data?.q16_2_noFacilities &&
-            data?.q16_2_items &&
-            data.q16_2_items.length > 0 && (
-              <span className="font-medium inline-block mr-2">
-                {data.q16_2_items.join("、")}
-              </span>
+            ((data?.q16_2_items && data.q16_2_items.length > 0) ||
+              data?.q16_2_hasOther) && (
+              <PreviewResult
+                checked={true}
+                label={[
+                  ...(data?.q16_2_items || []),
+                  ...(data?.q16_2_hasOther
+                    ? [
+                        data.q16_2_other
+                          ? `其他未列項目：${data.q16_2_other}`
+                          : "其他未列項目",
+                      ]
+                    : []),
+                ].join("、")}
+                isWarning={true}
+              />
             )}
-          {data?.q16_2_hasOther && (
-            <PreviewResult
-              checked={!!data?.q16_2_hasOther}
-              label={
-                data.q16_2_other
-                  ? `其他未列項目：${data.q16_2_other}`
-                  : "其他未列項目"
-              }
-              isWarning={true}
-            />
-          )}
         </CheckRow>
       </>
     ),
@@ -175,7 +176,7 @@ const getParkingPreviewBlocks = (
       <>
         <SectionHeader title="3. 本案或本社區須注意的事項" />
         <CheckRow checked={data?.q17_issue === "否"}>
-          <span className="font-bold mr-2">其他應注意事項</span>
+          <span className="font-bold mr-2">特殊或影響交易事項</span>
           <PreviewResult checked={data?.q17_issue === "否"} label="無" />
           <PreviewResult
             checked={data?.q17_issue === "是"}
@@ -307,6 +308,7 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
       const isNoParking = data?.q10_noParking === true;
       const pts = data?.q10_parkTypes || [];
       const isOtherPt = data?.q10_hasParkTypeOther === true;
+      const hasCarMethod = pts.length > 0 || isOtherPt;
       const isPlaneType =
         pts.includes("坡道平面") ||
         pts.includes("一樓平面") ||
@@ -314,33 +316,39 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
 
       return {
         isNoParking,
-        showMethod: !isNoParking,
+        showMethod: !isNoParking && hasCarMethod,
         showNumber:
           !isNoParking &&
+          hasCarMethod &&
           !isOtherPt &&
           (data?.q10_parkingNumberType === "number" ||
             data?.q10_parkingNumberType === "none"),
         showCarStatus:
           !isNoParking &&
+          hasCarMethod &&
           !isOtherPt &&
           ((data?.q10_carUsage || []).length > 0 || data?.q10_hasCarUsageOther),
         showCarSize:
           !isNoParking &&
+          hasCarMethod &&
           !isOtherPt &&
           !pts.includes("法定空地／自家門前") &&
           !!data?.q10_measureType,
         showWeight:
           !isNoParking &&
+          hasCarMethod &&
           !isOtherPt &&
           !isPlaneType &&
           data?.q10_mechWeight &&
           data?.q10_measureType !== "無法測量也無相關資訊",
         showHeight:
           !isNoParking &&
+          hasCarMethod &&
           !isOtherPt &&
           !pts.includes("法定空地／自家門前") &&
           data?.q10_entryHeight,
-        showCharging: !isNoParking,
+        showLane: !isNoParking && hasCarMethod,
+        showCharging: !isNoParking && !!data?.q10_charging,
         showAbnormal: !isNoParking && data?.q11_hasIssue === "是",
         showSupplement: !isNoParking && data?.q12_hasNote === "是",
       };

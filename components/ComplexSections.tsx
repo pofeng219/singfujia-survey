@@ -68,14 +68,20 @@ export const UtilitiesSection = ({
                     {type === 'factory' ? (
                          <div className="mb-6"><InlineWarning>※請務必拍照電費單或電盤再行確認</InlineWarning></div>
                     ) : type === 'land' ? null : (
-                         <p className="text-xl font-bold text-rose-600 mb-6 dark:text-rose-400">(請務必索取並詳見台電電費單)</p>
+                         <p className="text-xl font-bold text-rose-600 mb-6 dark:text-rose-400">（請務必索取並詳見台電電費單）</p>
                     )}
 
                     {type === 'factory' ? (
                         <div className="space-y-6">
                             <AccordionRadio 
-                                options={['無電力(需自行申請)', '一般用電(單相 110V／220V，僅供照明冷氣)', '動力用電(三相電)', '現場無法判斷 (需詳閱電費單)', '其他未列項目']} 
-                                value={data?.land_q1_elec || ''} 
+                                options={['無電力（需自行申請）', '一般用電（單相 110V／220V，僅供照明冷氣）', '動力用電（三相電）', '現場無法判斷（需詳閱電費單）', '其他未列項目']} 
+                                value={
+                                    data?.land_q1_elec === '無電力(需自行申請)' ? '無電力（需自行申請）' :
+                                    data?.land_q1_elec === '一般用電(單相 110V／220V，僅供照明冷氣)' ? '一般用電（單相 110V／220V，僅供照明冷氣）' :
+                                    data?.land_q1_elec === '動力用電(三相電)' ? '動力用電（三相電）' :
+                                    data?.land_q1_elec === '現場無法判斷 (需詳閱電費單)' ? '現場無法判斷（需詳閱電費單）' :
+                                    (data?.land_q1_elec || '')
+                                } 
                                 onChange={v => {
                                     setData(prev => {
                                         const isPower = v.includes('一般用電') || v.includes('動力用電');
@@ -86,7 +92,8 @@ export const UtilitiesSection = ({
                                             land_q1_elec_other: v === '其他未列項目' ? prev.land_q1_elec_other : '',
                                             land_q1_elec_meter: isPower ? prev.land_q1_elec_meter : '',
                                             land_q1_elec_voltage: needsVoltage ? prev.land_q1_elec_voltage : '',
-                                            land_q1_elec_capacity: isPower ? prev.land_q1_elec_capacity : ''
+                                            land_q1_elec_capacity: isPower ? prev.land_q1_elec_capacity : '',
+                                            land_q1_elec_capacity_other: isPower ? prev.land_q1_elec_capacity_other : ''
                                         };
                                     });
                                 }} 
@@ -100,10 +107,10 @@ export const UtilitiesSection = ({
                                                 <SubItemHighlight>
                                                     <div className="space-y-8">
                                                         <div>
-                                                            <p className="dynamic-text-h2 font-black text-slate-700 mb-3 dark:text-slate-200 leading-normal">電錶型態？</p>
+                                                            <p className="dynamic-text-h2 font-black text-slate-700 mb-3 dark:text-slate-200 leading-normal">電錶型態</p>
                                                             <AccordionRadio 
-                                                                options={['獨立電錶', '共用電錶']} 
-                                                                value={data.land_q1_elec_meter || ''} 
+                                                                options={['獨立電錶', '共有電錶']} 
+                                                                value={data.land_q1_elec_meter === '共用電錶' ? '共有電錶' : (data.land_q1_elec_meter || '')} 
                                                                 onChange={v => update('land_q1_elec_meter', v)} 
                                                             />
                                                         </div>
@@ -120,12 +127,25 @@ export const UtilitiesSection = ({
                                                         )}
 
                                                         <div>
-                                                            <p className="dynamic-text-h2 font-black text-slate-700 mb-2 dark:text-slate-200 leading-normal">契約容量 (馬力數)</p>
+                                                            <p className="dynamic-text-h2 font-black text-slate-700 mb-2 dark:text-slate-200 leading-normal">契約容量（馬力數）</p>
                                                             <p className="text-slate-600 text-xl font-bold mb-4 dark:text-slate-300">提示：若看到變壓器通常為高壓電；若電錶有倍數標示通常為大馬力</p>
                                                             <AccordionRadio 
-                                                                options={['一般用電(無契約容量)', '99馬力(HP)以下(無須設置配電室)', '100馬力(HP)以上(可能需設置高壓變電站)', '現場無法判斷 (需詳閱電費單)', '其他未列項目']} 
-                                                                value={data.land_q1_elec_capacity || ''} 
-                                                                onChange={v => update('land_q1_elec_capacity', v)} 
+                                                                options={['一般用電（無契約容量）', '99馬力（HP）以下（無須設置配電室）', '100馬力（HP）以上（可能需設置高壓變電站）', '現場無法判斷（需詳閱電費單）', '其他未列項目']} 
+                                                                value={
+                                                                    data.land_q1_elec_capacity === '一般用電(無契約容量)' ? '一般用電（無契約容量）' :
+                                                                    data.land_q1_elec_capacity === '99馬力(HP)以下(無須設置配電室)' ? '99馬力（HP）以下（無須設置配電室）' :
+                                                                    data.land_q1_elec_capacity === '100馬力(HP)以上(可能需設置高壓變電站)' ? '100馬力（HP）以上（可能需設置高壓變電站）' :
+                                                                    data.land_q1_elec_capacity === '現場無法判斷 (需詳閱電費單)' ? '現場無法判斷（需詳閱電費單）' :
+                                                                    (data.land_q1_elec_capacity || '')
+                                                                } 
+                                                                onChange={v => setData(prev => ({
+                                                                    ...prev,
+                                                                    land_q1_elec_capacity: v,
+                                                                    land_q1_elec_capacity_other: v === '其他未列項目' ? prev.land_q1_elec_capacity_other : ''
+                                                                }))}
+                                                                renderDetail={(capOpt) => capOpt === '其他未列項目' ? (
+                                                                    <DetailInput value={data.land_q1_elec_capacity_other || ''} onChange={v => update('land_q1_elec_capacity_other', v)} placeholder="說明契約容量／馬力數" />
+                                                                ) : null}
                                                             />
                                                         </div>
                                                     </div>
@@ -147,6 +167,7 @@ export const UtilitiesSection = ({
                                     ...prev,
                                     land_q1_elec: val,
                                     land_q1_elec_detail: val === '是' ? prev.land_q1_elec_detail : '',
+                                    land_q1_elec_detail_other: val === '是' ? prev.land_q1_elec_detail_other : '',
                                     land_q1_elec_other: val === '其他未列項目' ? prev.land_q1_elec_other : ''
                                 }));
                             }} 
@@ -188,6 +209,7 @@ export const UtilitiesSection = ({
                                 land_q1_water: val,
                                 land_q1_water_cat: val === '是' ? prev.land_q1_water_cat : [],
                                 land_q1_water_tap_detail: val === '是' ? prev.land_q1_water_tap_detail : '',
+                                land_q1_water_tap_other: val === '是' ? prev.land_q1_water_tap_other : '',
                                 land_q1_water_ground_detail: val === '是' ? prev.land_q1_water_ground_detail : '',
                                 land_q1_water_irr_detail: val === '是' ? prev.land_q1_water_irr_detail : '',
                                 land_q1_water_other: val === '其他未列項目' ? prev.land_q1_water_other : ''
@@ -211,6 +233,7 @@ export const UtilitiesSection = ({
                                                                     ...prev, 
                                                                     land_q1_water_cat: arr.filter(i => i !== opt2),
                                                                     land_q1_water_tap_detail: opt2 === '自來水' ? '' : prev.land_q1_water_tap_detail,
+                                                                    land_q1_water_tap_other: opt2 === '自來水' ? '' : prev.land_q1_water_tap_other,
                                                                     land_q1_water_ground_detail: opt2 === '地下水' ? '' : prev.land_q1_water_ground_detail,
                                                                     land_q1_water_irr_detail: opt2 === '水利溝渠' ? '' : prev.land_q1_water_irr_detail
                                                                 }));
@@ -258,8 +281,12 @@ export const UtilitiesSection = ({
                     <QuestionBlock>
                         <p className="dynamic-text-h2 font-black mb-6 text-slate-800 dark:text-slate-100 leading-normal">瓦斯供應現況</p>
                         <AccordionRadio 
-                            options={type === 'factory' ? ['一般瓦斯 (如桶裝瓦斯、天然瓦斯)', '工業用氣 (如大容量儲氣槽)', '完全無設置'] : ['無', '有', '其他未列項目']} 
-                            value={data.land_q1_gas || ''} 
+                            options={type === 'factory' ? ['一般瓦斯（如桶裝瓦斯、天然瓦斯）', '工業用氣（如大容量儲氣槽）', '完全無設置'] : ['無', '有', '其他未列項目']} 
+                            value={
+                                data.land_q1_gas === '一般瓦斯 (如桶裝瓦斯、天然瓦斯)' ? '一般瓦斯（如桶裝瓦斯、天然瓦斯）' :
+                                data.land_q1_gas === '工業用氣 (如大容量儲氣槽)' ? '工業用氣（如大容量儲氣槽）' :
+                                (data.land_q1_gas || '')
+                            } 
                             onChange={v => update('land_q1_gas', v)} 
                         />
                     </QuestionBlock>
@@ -283,7 +310,7 @@ export const UtilitiesSection = ({
                     <QuestionBlock>
                         <p className="dynamic-text-h2 font-black mb-4 text-slate-800 dark:text-slate-100 leading-normal">加壓受水設備</p>
                         <div className="mb-6">
-                            <InlineWarning>※本項由使用者自行管理維護，若物件型態為道路用地／公設地，確認是否為自來水公司之公共設施，或鄰地非法佔用</InlineWarning>
+                            <InlineWarning>※本項由使用者自行管理維護</InlineWarning>
                         </div>
                         
                         <AccordionRadio 
@@ -359,7 +386,6 @@ export const ParkingSection = ({
     isFactory?: boolean,
     status?: SectionStatus
 }) => {
-    const isHouseOrFactory = startNum === 8 || startNum === 11 || startNum === 9; 
     const [showParkingGuide, setShowParkingGuide] = useState(false);
     const [showParkingUsageGuide, setShowParkingUsageGuide] = useState(false);
     const [showEntryHeightGuide, setShowEntryHeightGuide] = useState(false);
@@ -383,15 +409,12 @@ export const ParkingSection = ({
     const hasCarMethod = (data.q10_parkTypes && data.q10_parkTypes.length > 0) || data.q10_hasParkTypeOther;
 
     return (
-        <SurveySection id={ids.main} highlighted={highlightedId === ids.main} status={status}>
-            <div className="flex justify-between items-center border-b-2 pb-6 mb-2 dark:border-slate-700">
-                <p className="dynamic-text-h1 font-black text-slate-800 text-left dark:text-slate-100 leading-normal">{isHouseOrFactory ? `${startNum}. 車位資訊` : `${startNum}. 車位資訊`}</p>
-            </div>
+        <SurveySection id={ids.main} title={`${startNum}. 車位資訊`} highlighted={highlightedId === ids.main} status={status}>
             {startNum !== 1 && <div className="mb-8"><CheckBox checked={data?.q10_noParking || false} label="無車位" onClick={() => update('q10_noParking', !data.q10_noParking)} /></div>}
             
             <div className="space-y-12">
                 <QuestionBlock className={parkingLogic.disableMethod ? '!bg-slate-100 !text-slate-500 pointer-events-none dark:!bg-slate-800 dark:!text-slate-400' : ''}>
-                    <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">停車方式 (單選)：</p>
+                    <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">停車方式（單選）</p>
                     <AccordionRadio 
                         options={PARK_TYPES} 
                         value={data?.q10_parkTypes?.[0] || ''} 
@@ -402,7 +425,9 @@ export const ParkingSection = ({
                                     ...prev,
                                     q10_parkTypes: isCleared ? [] : [v],
                                     q10_rampMechLoc: (isCleared || v !== '坡道機械') ? '' : prev.q10_rampMechLoc,
-                                    q10_liftMechLoc: (isCleared || v !== '升降機械') ? '' : prev.q10_liftMechLoc
+                                    q10_liftMechLoc: (isCleared || v !== '升降機械') ? '' : prev.q10_liftMechLoc,
+                                    q10_hasParkTypeOther: isCleared ? prev.q10_hasParkTypeOther : false,
+                                    q10_parkTypeOther: isCleared ? prev.q10_parkTypeOther : ''
                                 };
                             });
                         }}
@@ -410,7 +435,7 @@ export const ParkingSection = ({
                             if (opt === '坡道機械' || opt === '升降機械') {
                                 return (
                                     <div className="p-2 md:p-4 pt-0">
-                                        <p className="text-lg md:text-xl font-bold text-slate-600 mb-3 text-center dark:text-slate-300">請選擇所在層置：</p>
+                                        <p className="text-lg md:text-xl font-bold text-slate-600 mb-3 text-center dark:text-slate-300">請選擇所在層位：</p>
                                         <AccordionRadio 
                                             options={['上層', '中層', '下層']} 
                                             value={opt === '坡道機械' ? data.q10_rampMechLoc || '' : data.q10_liftMechLoc || ''} 
@@ -427,13 +452,13 @@ export const ParkingSection = ({
                         
                         disabled={parkingLogic.disableMethod}
                     />
-                    <div className={`space-y-3 col-span-1 lg:col-span-2 mt-6`}><CheckBox checked={data?.q10_hasParkTypeOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q10_hasParkTypeOther: !prev.q10_hasParkTypeOther, q10_parkTypeOther: prev.q10_hasParkTypeOther ? '' : prev.q10_parkTypeOther }))} disabled={parkingLogic.disableMethod} />{data?.q10_hasParkTypeOther && (<SubItemHighlight disabled={parkingLogic.disableMethod}><DetailInput value={data.q10_parkTypeOther || ''} onChange={v => update('q10_parkTypeOther', v)} placeholder="騎樓停車" /></SubItemHighlight>)}</div>
+                    <div className={`space-y-3 col-span-1 lg:col-span-2 mt-6`}><CheckBox checked={data?.q10_hasParkTypeOther || false} label="其他未列項目" onClick={() => setData(prev => { const nextOther = !prev.q10_hasParkTypeOther; return { ...prev, q10_hasParkTypeOther: nextOther, q10_parkTypeOther: nextOther ? prev.q10_parkTypeOther : '', q10_parkTypes: nextOther ? [] : prev.q10_parkTypes, q10_rampMechLoc: nextOther ? '' : prev.q10_rampMechLoc, q10_liftMechLoc: nextOther ? '' : prev.q10_liftMechLoc }; })} disabled={parkingLogic.disableMethod} />{data?.q10_hasParkTypeOther && (<SubItemHighlight disabled={parkingLogic.disableMethod}><DetailInput value={data.q10_parkTypeOther || ''} onChange={v => update('q10_parkTypeOther', v)} placeholder="騎樓停車" disabled={parkingLogic.disableMethod} /></SubItemHighlight>)}</div>
                 </QuestionBlock>
                 
                 {hasCarMethod && (
                     <div className="animate-in fade-in slide-in-from-top-4 duration-500 space-y-12">
                         <QuestionBlock className={`transition-all duration-500 ${parkingLogic.disableNumber ? '!bg-slate-100 !text-slate-500 pointer-events-none dark:!bg-slate-800 dark:!text-slate-400' : ''}`}>
-                            <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">車位編號：</p>
+                            <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">車位編號</p>
                             <AccordionRadio 
                                 options={['無車位編號', '有車位編號']} 
                                 value={data?.q10_parkingNumberType === 'number' ? '有車位編號' : (data?.q10_parkingNumberType === 'none' ? '無車位編號' : '')} 
@@ -444,14 +469,14 @@ export const ParkingSection = ({
                                 }} 
                                 disabled={parkingLogic.disableNumber} 
                                 renderDetail={(opt) => {
-                                    if (opt === '有車位編號') return <SubItemHighlight disabled={parkingLogic.disableNumber}><DetailInput value={data.q10_parkingNumberVal || ''} onChange={v => update('q10_parkingNumberVal', v)} placeholder="如：B1-123" /></SubItemHighlight>;
+                                    if (opt === '有車位編號') return <SubItemHighlight disabled={parkingLogic.disableNumber}><DetailInput value={data.q10_parkingNumberVal || ''} onChange={v => update('q10_parkingNumberVal', v)} placeholder="如：B1-123" disabled={parkingLogic.disableNumber} /></SubItemHighlight>;
                                     return null;
                                 }}
                             />
                         </QuestionBlock>
 
                         <QuestionBlock className={`transition-all duration-500 ${parkingLogic.disableCarStatus ? '!bg-slate-100 !text-slate-500 pointer-events-none dark:!bg-slate-800 dark:!text-slate-400' : ''}`}>
-                            <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">汽車車位使用現況：</p>
+                            <p className="dynamic-text-h2 font-black text-slate-700 mb-6 text-left dark:text-slate-200 leading-normal">汽車車位使用現況</p>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
                                 {CAR_USAGE_OPTS.map(u => <CheckBox key={u} checked={data?.q10_carUsage?.includes(u) || false} label={u} onClick={() => handleCarUsageToggle(u)} disabled={parkingLogic.disableCarStatus} />)}
                                 <div className="col-span-1 lg:col-span-2 space-y-3">
@@ -460,13 +485,13 @@ export const ParkingSection = ({
                                 </div>
                                 <div className="col-span-1 lg:col-span-2 text-center space-y-3">
                                     <CheckBox checked={data?.q10_hasCarUsageOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q10_hasCarUsageOther: !prev.q10_hasCarUsageOther, q10_carUsageOther: prev.q10_hasCarUsageOther ? '' : prev.q10_carUsageOther }))} disabled={parkingLogic.disableCarStatus} />
-                                    {data?.q10_hasCarUsageOther && (<SubItemHighlight disabled={parkingLogic.disableCarStatus}><DetailInput value={data.q10_carUsageOther || ''} onChange={v => update('q10_carUsageOther', v)} placeholder="說明現況" /></SubItemHighlight>)}
+                                    {data?.q10_hasCarUsageOther && (<SubItemHighlight disabled={parkingLogic.disableCarStatus}><DetailInput value={data.q10_carUsageOther || ''} onChange={v => update('q10_carUsageOther', v)} placeholder="說明現況" disabled={parkingLogic.disableCarStatus} /></SubItemHighlight>)}
                                 </div>
                             </div>
                         </QuestionBlock>
 
                         <div className={`bg-blue-50 p-6 md:p-10 rounded-[2.5rem] space-y-8 border-4 border-blue-100 transition-all duration-500 shadow-sm dark:bg-blue-900/20 dark:border-blue-800 ${parkingLogic.disableCarSize ? '!bg-slate-100 !text-slate-500 pointer-events-none dark:!bg-slate-800 dark:!text-slate-400' : ''}`}>
-                            <p className="font-black dynamic-text-h2 text-slate-800 text-left dark:text-blue-100 leading-normal">汽車車位尺寸 (公尺)</p>
+                            <p className="font-black dynamic-text-h2 text-slate-800 text-left dark:text-blue-100 leading-normal">汽車車位尺寸（m）</p>
                             
                             <div className="mb-4">
                                 <AccordionRadio 
@@ -480,9 +505,9 @@ export const ParkingSection = ({
                                             return (
                                                 <SubItemHighlight>
                                                     <div className="flex gap-4 md:gap-6 flex-wrap md:flex-nowrap">
-                                                        <UnitInput unit="米" placeholder="長" value={data?.q10_dimL || ''} onChange={v => update('q10_dimL', v)} disabled={parkingLogic.disableCarSize} />
-                                                        <UnitInput unit="米" placeholder="寬" value={data?.q10_dimW || ''} onChange={v => update('q10_dimW', v)} disabled={parkingLogic.disableCarSize} />
-                                                        <UnitInput unit="米" placeholder="高" value={data?.q10_dimH || ''} onChange={v => update('q10_dimH', v)} disabled={parkingLogic.disableCarSize} />
+                                                        <UnitInput unit="m" placeholder="長" value={data?.q10_dimL || ''} onChange={v => update('q10_dimL', v)} disabled={parkingLogic.disableCarSize} />
+                                                        <UnitInput unit="m" placeholder="寬" value={data?.q10_dimW || ''} onChange={v => update('q10_dimW', v)} disabled={parkingLogic.disableCarSize} />
+                                                        <UnitInput unit="m" placeholder="高" value={data?.q10_dimH || ''} onChange={v => update('q10_dimH', v)} disabled={parkingLogic.disableCarSize} />
                                                     </div>
                                                 </SubItemHighlight>
                                             );
@@ -494,14 +519,14 @@ export const ParkingSection = ({
 
                             {!isFactory && !parkingLogic.disableWeight && (
                                 <div className="border-t-2 border-blue-200/50 pt-4 dark:border-blue-700/50">
-                                    <p className="font-black dynamic-text-h2 text-slate-800 mt-4 text-left mb-4 dark:text-blue-100 leading-normal">機械載重 (公斤)</p>
+                                    <p className="font-black dynamic-text-h2 text-slate-800 mt-4 text-left mb-4 dark:text-blue-100 leading-normal">機械載重（kg）</p>
                                     <UnitInput unit="kg" value={data?.q10_mechWeight || ''} onChange={v => update('q10_mechWeight', v)} placeholder={"若無標示填『無』"} />
                                 </div>
                             )}
                             <div className={`border-t-2 border-blue-200/50 pt-4 dark:border-blue-700/50 transition-all duration-500 ${parkingLogic.disableHeight ? 'opacity-60 pointer-events-none' : ''}`}>
                                 <p className={`font-black dynamic-text-h2 mt-4 text-left mb-4 leading-normal ${parkingLogic.disableHeight ? 'text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-blue-100'}`}>車道出入口高度</p>
                                 <div className="mb-4 flex flex-col items-start gap-2">
-                                    <InlineWarning>※如目視可供大型／七人座休旅車（高度約1.75米～1.9米）通行</InlineWarning>
+                                    <InlineWarning>※如目視可供大型／七人座休旅車（高度約1.75m～1.9m）通行</InlineWarning>
                                     <button
                                         onClick={(e) => {
                                             e.preventDefault();
@@ -558,16 +583,25 @@ export const ParkingSection = ({
                         <CheckBox checked={data?.q10_motoUsage?.includes("無機車車位") || false} label="無機車車位" onClick={() => {
                             setData(p => {
                                 let arr = Array.isArray(p.q10_motoUsage) ? [...p.q10_motoUsage] : [];
-                                if (arr.includes("無機車車位")) arr = arr.filter(i => i !== "無機車車位");
-                                else {
+                                const isRemoving = arr.includes("無機車車位");
+                                if (isRemoving) {
+                                    arr = arr.filter(i => i !== "無機車車位");
+                                    return { ...p, q10_motoUsage: arr };
+                                } else {
                                     arr.push("無機車車位");
                                     arr = arr.filter(i => i !== "固定位置使用");
+                                    return { ...p, q10_motoUsage: arr, q10_hasMotoUsageOther: false, q10_motoUsageOther: '' };
                                 }
-                                return { ...p, q10_motoUsage: arr };
                             });
                         }} />
                         <div className="col-span-1 lg:col-span-2 text-left space-y-3">
-                            <CheckBox checked={data?.q10_hasMotoUsageOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q10_hasMotoUsageOther: !prev.q10_hasMotoUsageOther, q10_motoUsageOther: prev.q10_hasMotoUsageOther ? '' : prev.q10_motoUsageOther }))} />
+                            <CheckBox checked={data?.q10_hasMotoUsageOther || false} label="其他未列項目" onClick={() => setData(prev => {
+                                const nextHasOther = !prev.q10_hasMotoUsageOther;
+                                const nextArr = nextHasOther
+                                    ? (Array.isArray(prev.q10_motoUsage) ? prev.q10_motoUsage.filter(i => i !== "無機車車位") : [])
+                                    : prev.q10_motoUsage;
+                                return { ...prev, q10_motoUsage: nextArr, q10_hasMotoUsageOther: nextHasOther, q10_motoUsageOther: nextHasOther ? prev.q10_motoUsageOther : '' };
+                            })} />
                             {data?.q10_hasMotoUsageOther && (<SubItemHighlight><DetailInput value={data.q10_motoUsageOther || ''} onChange={v => update('q10_motoUsageOther', v)} placeholder="如：隨到隨停、一年一抽" /></SubItemHighlight>)}
                         </div>
                     </div>
@@ -755,11 +789,12 @@ export const EnvironmentSection = ({ data, update, toggleArr, id, title, highlig
                             disabled={data?.q16_2_noFacilities} 
                         />
                         {data?.q16_2_hasOther && (
-                            <SubItemHighlight>
+                            <SubItemHighlight disabled={data?.q16_2_noFacilities}>
                                 <DetailInput 
                                     value={data.q16_2_other || ''} 
                                     onChange={v => update('q16_2_other', v)} 
                                     placeholder="說明現況" 
+                                    disabled={data?.q16_2_noFacilities}
                                 />
                             </SubItemHighlight>
                         )}
@@ -790,26 +825,36 @@ export const NotesSection = ({ data, setData, update, id, title, highlightedId, 
         <SurveySection id={id} highlighted={highlightedId === id} title={title} status={status}>
             {warningText && <InlineWarning>{warningText}</InlineWarning>}
             
-            <BooleanReveal 
-                label={type === 'factory' || type === 'land' ? "是否有須注意事項" : ""}
-                value={
-                    (type === 'land' ? data?.land_q8_special : data?.q17_issue) === '否' ? '無' : 
-                    ((type === 'land' ? data?.land_q8_special : data?.q17_issue) === '是' ? '有' : '')
-                } 
-                onChange={v => { 
-                    // Fix: Use ternary to allow empty string (deselect)
-                    const val = v === '無' ? '否' : (v === '有' ? '是' : ''); 
-                    setData((p: any) => ({
-                        ...p, 
-                        [type === 'land' ? 'land_q8_special' : 'q17_issue']: val, 
-                        [type === 'land' ? 'land_q8_special_desc' : 'q17_desc']: val === '是' ? (type === 'land' ? p.land_q8_special_desc : p.q17_desc) : '' 
-                    })); 
-                }} 
-                options={['無', '有']} 
-                trigger="有"
-            >
-                <DetailInput value={type === 'land' ? (data.land_q8_special_desc || '') : (data.q17_desc || '')} onChange={v => update(type === 'land' ? 'land_q8_special_desc' : 'q17_desc', v)} placeholder="說明現況" />
-            </BooleanReveal>
+            <QuestionBlock>
+                {(type === 'factory' || type === 'land') && (
+                    <p className="dynamic-text-h2 font-black text-slate-700 mb-4 leading-normal">是否有須注意事項</p>
+                )}
+                <AccordionRadio
+                    options={['無', '有', '待查證']}
+                    value={(() => {
+                        const raw = type === 'land' ? data?.land_q8_special : data?.q17_issue;
+                        return raw === '否' ? '無' : (raw === '是' ? '有' : (raw || ''));
+                    })()}
+                    onChange={v => {
+                        const val = v === '無' ? '否' : (v === '有' ? '是' : v);
+                        const needsDesc = val === '是' || val === '待查證';
+                        setData((p: any) => ({
+                            ...p,
+                            [type === 'land' ? 'land_q8_special' : 'q17_issue']: val,
+                            [type === 'land' ? 'land_q8_special_desc' : 'q17_desc']: needsDesc ? (type === 'land' ? p.land_q8_special_desc : p.q17_desc) : ''
+                        }));
+                    }}
+                    renderDetail={(opt) => (opt === '有' || opt === '待查證') ? (
+                        <SubItemHighlight>
+                            <DetailInput
+                                value={type === 'land' ? (data.land_q8_special_desc || '') : (data.q17_desc || '')}
+                                onChange={v => update(type === 'land' ? 'land_q8_special_desc' : 'q17_desc', v)}
+                                placeholder="說明現況"
+                            />
+                        </SubItemHighlight>
+                    ) : null}
+                />
+            </QuestionBlock>
 
             {type !== 'land' && type !== 'parking' && (
                 <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
@@ -865,16 +910,16 @@ export const LandQuestionsGroup = ({ data, setData, update, titles, ids, highlig
                     <QuestionBlock>
                         <p className="dynamic-text-h2 font-black mb-6 leading-normal">近兩年內土地鑑界與界標現況</p>
                         <AccordionRadio 
-                            options={['近期已鑑界 (附土地複丈成果圖)', '待查證 (標位不明／須重測)', '否 (或年代久遠)']} 
+                            options={['近期已鑑界（附土地複丈成果圖）', '待查證（標位不明／須重測）', '否（或年代久遠）']} 
 
                             value={
-                                data?.land_q3_survey === '否' ? '否 (或年代久遠)' : 
-                                (data?.land_q3_survey === '是' ? '近期已鑑界 (附土地複丈成果圖)' : 
-                                (data?.land_q3_survey === '待查證' ? '待查證 (標位不明／須重測)' : 
+                                data?.land_q3_survey === '否' ? '否（或年代久遠）' : 
+                                (data?.land_q3_survey === '是' ? '近期已鑑界（附土地複丈成果圖）' : 
+                                (data?.land_q3_survey === '待查證' ? '待查證（標位不明／須重測）' : 
                                 (data?.land_q3_survey || '')))
                             } 
                             onChange={v => { 
-                                const val = v === '否 (或年代久遠)' ? '否' : (v === '近期已鑑界 (附土地複丈成果圖)' ? '是' : (v === '待查證 (標位不明／須重測)' ? '待查證' : v)); 
+                                const val = v === '否（或年代久遠）' ? '否' : (v === '近期已鑑界（附土地複丈成果圖）' ? '是' : (v === '待查證（標位不明／須重測）' ? '待查證' : v)); 
                                 setData((prev: any) => ({
                                     ...prev,
                                     land_q3_survey: val,
@@ -884,24 +929,24 @@ export const LandQuestionsGroup = ({ data, setData, update, titles, ids, highlig
                                 })); 
                             }} 
                             renderDetail={(opt) => {
-                                if (opt === '近期已鑑界 (附土地複丈成果圖)') return (
+                                if (opt === '近期已鑑界（附土地複丈成果圖）') return (
                                     <SubItemHighlight>
                                         <div className="space-y-4">
                                             <DetailInput value={data.land_q3_survey_detail || ''} onChange={v => update('land_q3_survey_detail', v)} placeholder="如：界標完整" />
                                             <div className="bg-white p-4 rounded-xl border-2 border-slate-200">
-                                                <p className="font-bold text-lg mb-2">最近一次鑑界時間 (年份)：</p>
+                                                <p className="font-bold text-lg mb-2">最近一次鑑界時間（年份）：</p>
                                                 <input 
                                                     type="text" 
                                                     className="full-width-input !text-xl" 
                                                     value={data.land_q3_survey_date || ''} 
                                                     onChange={e => update('land_q3_survey_date', e.target.value)} 
-                                                    placeholder="如：112年 (若不確定可填不詳)" 
+                                                    placeholder="如：112年（若不確定可填不詳）" 
                                                 />
                                             </div>
                                         </div>
                                     </SubItemHighlight>
                                 );
-                                if (opt === '待查證 (標位不明／須重測)') return <SubItemHighlight><DetailInput value={data.land_q3_survey_other || ''} onChange={v => update('land_q3_survey_other', v)} placeholder="如：不確定界標位置" /></SubItemHighlight>;
+                                if (opt === '待查證（標位不明／須重測）') return <SubItemHighlight><DetailInput value={data.land_q3_survey_other || ''} onChange={v => update('land_q3_survey_other', v)} placeholder="如：不確定界標位置" /></SubItemHighlight>;
                                 return null;
                             }}
                         />
@@ -1012,7 +1057,7 @@ export const BuildingLandAccessSection = ({ data, setData, update, title, id, hi
         <SurveySection id={id} highlighted={highlightedId === id} title={title} status={status}>
             <div className="space-y-10">
                 <QuestionBlock>
-                    <p className="dynamic-text-h2 font-black text-slate-700 mb-6 leading-normal">{isHouse ? '進出現況' : '進出通行現況'}</p>
+                    <p className="dynamic-text-h2 font-black text-slate-700 mb-6 leading-normal">進出通行現況</p>
                     <AccordionRadio 
                         options={type === 'land' ? ['通行順暢', '通行受限（如狹窄、有障礙物）', '袋地（無合法出入口）'] : ['通行順暢', '通行受限（如狹窄、有障礙物）', '其他未列項目']} 
                         value={data[accessKey]?.includes('順暢') ? '通行順暢' : (data[accessKey]?.includes('受限') ? '通行受限（如狹窄、有障礙物）' : (data[accessKey]?.includes('袋地') ? '袋地（無合法出入口）' : (data[accessKey] === '其他未列項目' ? '其他未列項目' : '')))} 
@@ -1061,7 +1106,7 @@ export const BuildingLandAccessSection = ({ data, setData, update, title, id, hi
                                                     }} 
                                                     renderDetail={(opt2) => {
                                                         if (opt2 === '公有') return <div className="mt-4"><AccordionRadio options={PROTECTION_OPTS_PUBLIC} value={data[protectionKey] || ''} onChange={v => update(protectionKey, v)} /></div>;
-                                                        if (opt2 === '私人') return <div className="mt-4 space-y-4"><AccordionRadio options={PROTECTION_OPTS_PRIVATE} value={data[protectionKey] || ''} onChange={v => { update(protectionKey, v); update(protectionDescKey, ''); }} renderDetail={(opt3) => { if (['分管協議約定', '取得地主同意書', '法院判決通行', '現狀通行／既成道路'].includes(opt3)) return <DetailInput value={data[protectionDescKey] || ''} onChange={v => update(protectionDescKey, v)} placeholder="是否已取得相關書面證明文件 / 判決書" />; if (['現況未明／無保障'].includes(opt3)) return <DetailInput value={data[protectionDescKey] || ''} onChange={v => update(protectionDescKey, v)} placeholder="填寫目前的通行狀況" />; return null; }} /></div>;
+                                                        if (opt2 === '私人') return <div className="mt-4 space-y-4"><AccordionRadio options={PROTECTION_OPTS_PRIVATE} value={data[protectionKey] || ''} onChange={v => { update(protectionKey, v); update(protectionDescKey, ''); }} renderDetail={(opt3) => { if (['分管協議約定', '取得地主同意書', '法院判決通行', '現狀通行／既成道路'].includes(opt3)) return <DetailInput value={data[protectionDescKey] || ''} onChange={v => update(protectionDescKey, v)} placeholder="是否已取得相關書面證明文件／判決書" />; if (['現況未明／無保障'].includes(opt3)) return <DetailInput value={data[protectionDescKey] || ''} onChange={v => update(protectionDescKey, v)} placeholder="填寫目前的通行狀況" />; return null; }} /></div>;
                                                         return null;
                                                     }}
                                                 />
@@ -1082,7 +1127,7 @@ export const BuildingLandAccessSection = ({ data, setData, update, title, id, hi
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
                                                 <div className="bg-white p-4 rounded-xl border-2 border-slate-200">
                                                      <p className="font-bold text-lg mb-2 text-slate-600">現況路寬</p>
-                                                     <UnitInput unit="米" value={data[roadWidthKey] || ''} onChange={v => update(roadWidthKey, v)} placeholder="輸入寬度" />
+                                                     <UnitInput unit="m" value={data[roadWidthKey] || ''} onChange={v => update(roadWidthKey, v)} placeholder="輸入寬度" />
                                                 </div>
                                                 {type === 'land' && !hideBuildingLine && (
                                                     <div className="bg-white p-4 rounded-xl border-2 border-slate-200">

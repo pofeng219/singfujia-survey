@@ -260,6 +260,7 @@ export interface SurveyData {
     land_q1_elec_meter: string; // New: Meter Type
     land_q1_elec_voltage: string; // New: Voltage
     land_q1_elec_capacity: string; // New: Contract Capacity
+    land_q1_elec_capacity_other?: string; // New: Contract Capacity Other
 
     land_q1_water: string;
     land_q1_water_cat: string[]; 

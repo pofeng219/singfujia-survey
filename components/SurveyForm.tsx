@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, ReactNode, useMemo, useDeferredValu
 import { Save, Image as ImageIcon, FileText, Edit3, Eye, ArrowLeft, Trash2, Download, X, Sun, Moon, Check, Loader2, ChevronRight, FolderOpen } from 'lucide-react';
 
 import { SurveyData, SurveyType, MobileTab, ValidationError } from '../types';
-import { INITIAL_STATE } from '../constants';
+import { INITIAL_STATE, createInitialState } from '../constants';
 
 import { Toast, DraftFoundModal, AlertModal, ImagePreviewModal, ExportSuccessModal, ConfirmModal } from './SharedUI';
 import { CaseManagerModal, SaveCaseModal, QuickDraftMeta } from './CaseManagerModal';
@@ -78,13 +78,22 @@ const formatSavedTime = (ts: number): string => {
     return `${hh}:${mm}`;
 };
 
+const sanitizeFileName = (raw: string): string => {
+    const cleaned = raw
+        .trim()
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^[._\s]+|[._\s]+$/g, '');
+    return cleaned || '未命名';
+};
+
 // Sticky Action Bar Component removed (inlined)
 
 export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode, toggleTheme }) => {
     const { user } = useAuth();
     const mode = useInterface();
     const isStandard = mode === 'standard';
-    const [data, setData] = useState<SurveyData>(() => JSON.parse(JSON.stringify(INITIAL_STATE)));
+    const [data, setData] = useState<SurveyData>(() => createInitialState());
     const [activeStep, setActiveStep] = useState(1);
     const [exporting, setExporting] = useState(false);
     const [mobileTab, setMobileTab] = useState<MobileTab>('edit');
@@ -126,7 +135,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     const exportActionsRef = useRef<HTMLDivElement>(null);
     const exportHighlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dataRef = useRef(data);
-    const lastSavedSnapshotRef = useRef<SurveyData>(JSON.parse(JSON.stringify(INITIAL_STATE)));
+    const lastSavedSnapshotRef = useRef<SurveyData>(createInitialState());
     const userRef = useRef(user);
     const activeCaseIdRef = useRef<string | null>(activeCaseId);
     const isJumpingToError = useRef(false);
@@ -198,6 +207,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         const isNoParking = data?.q10_noParking === true;
         const pts = data?.q10_parkTypes || [];
         const isOtherPt = data?.q10_hasParkTypeOther === true;
+        const hasCarMethod = pts.length > 0 || isOtherPt;
         
         // Defines types that don't need weight
         const isPlaneType = pts.includes("坡道平面") || pts.includes("一樓平面") || pts.includes("法定空地／自家門前");
@@ -212,6 +222,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         return { 
             isNoParking, 
             isOtherPt, 
+            hasCarMethod,
             disableMethod: isNoParking, 
             disableNumber: isNoParking || isOtherPt, 
             disableCarStatus: isNoParking || isOtherPt, 
@@ -263,6 +274,25 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
             if (shouldUpdate('q11_other', '')) updates.q11_other = '';
             if (shouldUpdate('q12_hasNote', '')) updates.q12_hasNote = '';
             if (shouldUpdate('q12_note', '')) updates.q12_note = '';
+        } else if (!parkingLogic.hasCarMethod) {
+            if (shouldUpdate('q10_rampMechLoc', '')) updates.q10_rampMechLoc = '';
+            if (shouldUpdate('q10_liftMechLoc', '')) updates.q10_liftMechLoc = '';
+            if (shouldUpdate('q10_parkingNumberType', '')) updates.q10_parkingNumberType = '';
+            if (shouldUpdate('q10_parkingNumberVal', '')) updates.q10_parkingNumberVal = '';
+            if (shouldUpdate('q10_carUsage', [])) updates.q10_carUsage = [];
+            if (shouldUpdate('q10_carLotteryMonth', '')) updates.q10_carLotteryMonth = '';
+            if (shouldUpdate('q10_hasCarUsageOther', false)) updates.q10_hasCarUsageOther = false;
+            if (shouldUpdate('q10_carUsageOther', '')) updates.q10_carUsageOther = '';
+            if (shouldUpdate('q10_measureType', '')) updates.q10_measureType = '';
+            if (shouldUpdate('q10_dimL', '')) updates.q10_dimL = '';
+            if (shouldUpdate('q10_dimW', '')) updates.q10_dimW = '';
+            if (shouldUpdate('q10_dimH', '')) updates.q10_dimH = '';
+            if (shouldUpdate('q10_mechWeight', '')) updates.q10_mechWeight = '';
+            if (shouldUpdate('q10_entryHeight', '')) updates.q10_entryHeight = '';
+            if (shouldUpdate('q10_entryHeight_desc', '')) updates.q10_entryHeight_desc = '';
+            if (shouldUpdate('q10_laneSection', '')) updates.q10_laneSection = '';
+            if (shouldUpdate('q10_laneSubSection', '')) updates.q10_laneSubSection = '';
+            if (shouldUpdate('q10_laneNumber', '')) updates.q10_laneNumber = '';
         } else if (parkingLogic.isOtherPt) {
             if (shouldUpdate('q10_parkingNumberType', '')) updates.q10_parkingNumberType = '';
             if (shouldUpdate('q10_parkingNumberVal', '')) updates.q10_parkingNumberVal = '';
@@ -280,6 +310,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         } else {
             // Updated Phase 2: Clear dimensions if disabled by logic
             if (parkingLogic.disableCarSize) {
+                if (shouldUpdate('q10_measureType', '')) updates.q10_measureType = '';
                 if (shouldUpdate('q10_dimL', '')) updates.q10_dimL = ''; 
                 if (shouldUpdate('q10_dimW', '')) updates.q10_dimW = ''; 
                 if (shouldUpdate('q10_dimH', '')) updates.q10_dimH = '';
@@ -291,7 +322,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
             }
         }
         if (Object.keys(updates).length > 0) setData(prev => ({ ...prev, ...updates }));
-    }, [parkingLogic.isNoParking, parkingLogic.isOtherPt, parkingLogic.disableWeight, parkingLogic.disableHeight, parkingLogic.disableCarSize]);
+    }, [parkingLogic.isNoParking, parkingLogic.hasCarMethod, parkingLogic.isOtherPt, parkingLogic.disableWeight, parkingLogic.disableHeight, parkingLogic.disableCarSize]);
 
     useEffect(() => {
         const checkMobile = () => { if (typeof window !== 'undefined') setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 1024); };
@@ -524,7 +555,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     };
 
     const handleLoadCase = (record: CaseDraftRecord) => {
-        const mergedData: SurveyData = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...record.data };
+        const mergedData: SurveyData = { ...createInitialState(), ...record.data };
         setData(mergedData);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(mergedData));
         setActiveCaseId(record.id);
@@ -587,7 +618,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     };
 
     const handleNewBlankCase = () => {
-        const fresh = JSON.parse(JSON.stringify(INITIAL_STATE));
+        const fresh = createInitialState();
         setData(fresh);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(fresh));
         setActiveCaseId(null);
@@ -645,26 +676,26 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
 
             if (localResult.data && cloudResult.data) {
                 if (localResult.updatedAt > cloudResult.updatedAt) {
-                    const merged: SurveyData = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...localResult.data };
+                    const merged: SurveyData = { ...createInitialState(), ...localResult.data };
                     setData(merged);
                     lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
                     setLastSavedAt(localResult.updatedAt || Date.now());
                     setToastMsg("✅ 已讀取較新的本機暫存檔");
                 } else {
-                    const merged: SurveyData = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...cloudResult.data };
+                    const merged: SurveyData = { ...createInitialState(), ...cloudResult.data };
                     setData(merged);
                     lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
                     setLastSavedAt(cloudResult.updatedAt || Date.now());
                     setToastMsg("✅ 已讀取雲端暫存檔");
                 }
             } else if (cloudResult.data) {
-                const merged: SurveyData = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...cloudResult.data };
+                const merged: SurveyData = { ...createInitialState(), ...cloudResult.data };
                 setData(merged);
                 lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
                 setLastSavedAt(cloudResult.updatedAt || Date.now());
                 setToastMsg("✅ 已讀取雲端暫存檔");
             } else if (localResult.data) {
-                const merged: SurveyData = { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...localResult.data };
+                const merged: SurveyData = { ...createInitialState(), ...localResult.data };
                 setData(merged);
                 lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
                 setLastSavedAt(localResult.updatedAt || Date.now());
@@ -683,7 +714,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         try {
             localStorage.removeItem(DRAFT_KEY);
             localStorage.removeItem(DRAFT_TIME_KEY);
-            const fresh = JSON.parse(JSON.stringify(INITIAL_STATE));
+            const fresh = createInitialState();
             setData(fresh);
             lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(fresh));
             setActiveCaseId(null);
@@ -884,7 +915,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
 
         const now = new Date();
         const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-        const fileName = `現況調查表_${data.caseName || '未命名'}_${dateStr}`;
+        const safeCaseName = sanitizeFileName(data.caseName || '未命名');
+        const fileName = `現況調查表_${safeCaseName}_${dateStr}`;
         let exportFailed = false;
         const exportOpts = {
             fileName,
@@ -951,7 +983,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 onConfirm={() => { setShowHomeConfirm(false); onBack(); }}
                 onCancel={() => setShowHomeConfirm(false)}
                 type="danger"
-                confirmText="確定返回 (不儲存)"
+                confirmText="確定返回（不儲存）"
                 cancelText="留在頁面"
             />
 
@@ -962,7 +994,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 onConfirm={() => { setShowClearConfirm(false); setDraftFoundModalOpen(false); performReset(); }}
                 onCancel={() => setShowClearConfirm(false)}
                 type="danger"
-                confirmText="確定清空 (重填)"
+                confirmText="確定清空（重填）"
                 cancelText="取消"
             />
 
@@ -1044,7 +1076,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     </div>
                 </div>
 
-                <div ref={formScrollRef} className="flex-grow overflow-y-auto min-h-0 px-4 pb-8 pt-[84px] md:px-6 md:pb-8 md:pt-[92px] space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300">
+                <div className="relative flex-grow flex flex-col min-h-0">
+                    <div ref={formScrollRef} className="flex-grow overflow-y-auto min-h-0 px-4 pb-8 pt-[84px] md:px-6 md:pb-8 md:pt-[92px] space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300">
                     <ErrorBoundary>
                         {activeStep === 1 && <Step1 {...stepProps} />}
                         {activeStep === 2 && <Step2 {...stepProps} />}
@@ -1097,6 +1130,32 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                             </div>
                         </div>
                     </div>
+                </div>
+
+                    {/* Scroll To Top Button */}
+                    {showScrollTop && (!isMobile || mobileTab === 'edit') && !exporting && (
+                        <button
+                            type="button"
+                            onClick={scrollToTop}
+                            className="absolute bottom-4 right-4 z-40 p-3.5 rounded-full bg-sky-600 text-white shadow-xl hover:bg-sky-700 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 border-4 border-white dark:border-slate-800"
+                            aria-label="Scroll to top"
+                        >
+                            <svg 
+                                xmlns="http://www.w3.org/2000/svg" 
+                                width="24" 
+                                height="24" 
+                                viewBox="0 0 24 24" 
+                                fill="none" 
+                                stroke="currentColor" 
+                                strokeWidth="3" 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round"
+                            >
+                                <path d="M12 19V5" />
+                                <path d="M5 12l7-7 7 7" />
+                            </svg>
+                        </button>
+                    )}
                 </div>
 
                 <div className="px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 flex flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto">
@@ -1179,30 +1238,6 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     <Loader2 className="w-16 h-16 animate-spin mb-6 text-sky-400" />
                     <p className="text-2xl md:text-3xl font-black tracking-widest drop-shadow-md">正在製作圖片中，請稍候...</p>
                 </div>
-            )}
-
-            {/* Scroll To Top Button */}
-            {showScrollTop && (
-                <button
-                    onClick={scrollToTop}
-                    className="fixed bottom-24 lg:bottom-10 right-6 z-[9999] p-4 rounded-full bg-sky-600 text-white shadow-xl hover:bg-sky-700 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 border-4 border-white dark:border-slate-800"
-                    aria-label="Scroll to top"
-                >
-                    <svg 
-                        xmlns="http://www.w3.org/2000/svg" 
-                        width="28" 
-                        height="28" 
-                        viewBox="0 0 24 24" 
-                        fill="none" 
-                        stroke="currentColor" 
-                        strokeWidth="3" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round"
-                    >
-                        <path d="M12 19V5" />
-                        <path d="M5 12l7-7 7 7" />
-                    </svg>
-                </button>
             )}
         </div>
     );

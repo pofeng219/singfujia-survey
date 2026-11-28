@@ -3,13 +3,30 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { useInterface } from './InterfaceContext';
 
+const parseLocalDate = (dateString: string): Date => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim());
+    if (match) {
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    }
+    return new Date(dateString);
+};
+
 export const formatDateROC = (dateString: string) => {
     if (!dateString) return '';
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
+    if (Number.isNaN(date.getTime())) return '';
     const year = date.getFullYear() - 1911;
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}/${month}/${day}`;
+};
+
+const getTodayLocalDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 };
 
 interface ROCDatePickerProps {
@@ -20,7 +37,7 @@ interface ROCDatePickerProps {
 export const ROCDatePicker: React.FC<ROCDatePickerProps> = ({ value, onChange }) => {
     const [show, setShow] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const dateValue = value ? new Date(value) : new Date();
+    const dateValue = value ? parseLocalDate(value) : new Date();
     const [viewDate, setViewDate] = useState(dateValue);
     
     const mode = useInterface();
@@ -40,7 +57,7 @@ export const ROCDatePicker: React.FC<ROCDatePickerProps> = ({ value, onChange })
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    useEffect(() => { if (show && value) setViewDate(new Date(value)); }, [show, value]);
+    useEffect(() => { if (show && value) setViewDate(parseLocalDate(value)); }, [show, value]);
 
     const handlePrevMonth = (e: React.MouseEvent) => { e.stopPropagation(); setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1)); };
     const handleNextMonth = (e: React.MouseEvent) => { e.stopPropagation(); setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1)); };
@@ -116,7 +133,7 @@ export const ROCDatePicker: React.FC<ROCDatePickerProps> = ({ value, onChange })
                         {days.map((d, i) => {
                             if (!d) return <div key={i} className="aspect-square"></div>;
                             
-                            const isSelected = value && d.toDateString() === new Date(value).toDateString();
+                            const isSelected = value && d.toDateString() === parseLocalDate(value).toDateString();
                             const isToday = d.toDateString() === new Date().toDateString();
                             const isWeekend = d.getDay() === 0 || d.getDay() === 6;
                             
@@ -144,7 +161,7 @@ export const ROCDatePicker: React.FC<ROCDatePickerProps> = ({ value, onChange })
                         className="w-full py-5 bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 font-black text-2xl rounded-2xl border-2 border-sky-100 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-800 hover:border-sky-200 dark:hover:border-sky-700 transition-all active:scale-[0.98] flex items-center justify-center gap-3 border-b-4 active:border-b-2 active:translate-y-[2px]"
                     >
                         <Check className="w-6 h-6" strokeWidth={3} />
-                        選擇今天 ({formatDateROC(new Date().toISOString())})
+                        選擇今天（{formatDateROC(getTodayLocalDateString())}）
                     </button>
                 </div>
             )}

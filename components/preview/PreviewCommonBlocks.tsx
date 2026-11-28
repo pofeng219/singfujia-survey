@@ -2,6 +2,7 @@ import React from "react";
 import { SurveyData, SurveyType } from "../../types";
 import {
   formatAccessLandAddress,
+  formatMeters,
   PreviewResult,
   CheckRow,
   SectionHeader,
@@ -18,6 +19,11 @@ export const getHouseLabels = (data: SurveyData) => {
           ? "地下室增建（內含隔間）"
           : i,
       ) || [];
+    if (data?.q1_hasOther) {
+      labels.push(
+        data.q1_other ? `其他未列項目：${data.q1_other}` : "其他未列項目",
+      );
+    }
     return labels.join("、");
   };
   const q3 = () => {
@@ -27,7 +33,7 @@ export const getHouseLabels = (data: SurveyData) => {
       data?.q3_leakType === "全屋天花板包覆 (無法檢查)" ||
       data?.q3_leakType === "全屋天花板包覆（無法檢查）"
     )
-      return "全屋天花板包覆（無法檢查） - 因裝潢包覆無法檢視內部，需特別留意";
+      return "全屋天花板包覆（無法檢查）：因裝潢包覆無法檢視內部，需特別留意";
     const locations = [...(data?.q3_locations || [])].filter(loc => loc !== "其他未列項目");
     if (data?.q3_hasOther) {
       locations.push(
@@ -47,20 +53,17 @@ export const getHouseLabels = (data: SurveyData) => {
           : suspectedLabel,
       );
     }
+    if (!data?.q3_leakType) return "";
     const locStr = locations.join("、");
-    let result = "";
-    if (data?.q3_leakType === "兩者皆有")
-      result = `兩者皆有${locStr ? "：" + locStr : ""}`;
-    else if (data?.q3_leakType)
-      result = `${data.q3_leakType}${locStr ? "：" + locStr : ""}`;
-    else result = locStr;
-    return result;
+    if (data.q3_leakType === "兩者皆有")
+      return `兩者皆有${locStr ? "：" + locStr : ""}`;
+    return `${data.q3_leakType}${locStr ? "：" + locStr : ""}`;
   };
   const q4 = () => {
     const labels = [...(data?.q4_items || [])];
     if (data?.q4_ceilingWrapped)
       labels.push(
-        "全屋天花板包覆（無法檢查） - 因裝潢包覆無法檢視內部，需特別留意",
+        "全屋天花板包覆（無法檢查）：因裝潢包覆無法檢視內部，需特別留意",
       );
     if (data?.q4_suspected)
       labels.push(
@@ -68,16 +71,34 @@ export const getHouseLabels = (data: SurveyData) => {
           ? `現況需待查證：${data.q4_suspectedDesc}`
           : "現況需待查證",
       );
+    if (data?.q4_hasOther) {
+      labels.push(
+        data.q4_otherDesc
+          ? `其他未列項目：${data.q4_otherDesc}`
+          : "其他未列項目",
+      );
+    }
     return labels.join("、");
   };
   const q6 = () => {
-    const labels = [...(data?.q8_stairItems || [])];
-    return labels
-      .filter((i) => i !== "其他未列項目" && i !== "其他")
-      .join("、");
+    const labels = (data?.q8_stairItems || []).map((i) =>
+      i === "其他未列項目" || i === "其他"
+        ? data.q8_stairOther
+          ? `其他未列項目：${data.q8_stairOther}`
+          : "其他未列項目"
+        : i,
+    );
+    return labels.join("、");
   };
   const q7 = () => {
     const labels = [...(data?.q7_items || [])];
+    if (data?.q7_hasOther) {
+      labels.push(
+        data.q7_otherDesc
+          ? `其他未列項目：${data.q7_otherDesc}`
+          : "其他未列項目",
+      );
+    }
     return labels.join("、");
   };
   const q9 = () => {
@@ -99,6 +120,13 @@ export const getHouseLabels = (data: SurveyData) => {
         }
         return i;
       }) || [];
+    if (data?.q9_hasOther) {
+      labels.push(
+        data.q9_otherDesc
+          ? `其他未列項目：${data.q9_otherDesc}`
+          : "其他未列項目",
+      );
+    }
     return labels.join("、");
   };
   return { q1, q3, q4, q6, q7, q9 };
@@ -122,20 +150,13 @@ export const getBuildingCoreBlocks = (
             <PreviewResult checked={data?.q1_hasExt === "否"} label="無" />
             <PreviewResult
               checked={data?.q1_hasExt === "是"}
-              label={labels.q1() || (!data?.q1_hasOther ? "有" : "")}
-              isWarning={true}
-            />
-            <PreviewResult
-              checked={!!data?.q1_hasOther}
-              label={
-                data?.q1_other ? `其他未列項目：${data.q1_other}` : "其他未列項目"
-              }
+              label={labels.q1() || "有"}
               isWarning={true}
             />
           </CheckRow>
 
           <CheckRow checked={data?.q2_hasOccupancy === "否"}>
-            <span className="font-bold mr-2">占用鄰地</span>
+            <span className="font-bold mr-2">占用他人土地或空間現況</span>
             <PreviewResult checked={data?.q2_hasOccupancy === "否"} label="無" />
             <PreviewResult
               checked={data?.q2_hasOccupancy !== "否" && !!data?.q2_hasOccupancy}
@@ -147,7 +168,7 @@ export const getBuildingCoreBlocks = (
             />
           </CheckRow>
           <CheckRow checked={data?.q2_other_occupancy === "否"}>
-            <span className="font-bold mr-2">被占用</span>
+            <span className="font-bold mr-2">遭鄰房或鄰地占用現況</span>
             <PreviewResult
               checked={data?.q2_other_occupancy === "否"}
               label="無"
@@ -208,10 +229,10 @@ export const getBuildingCoreBlocks = (
       node: (
         <>
           <SectionHeader title="3. 滲漏水與壁癌現況" />
-          <CheckRow checked={data?.q3_hasLeak === "否"}>
+          <CheckRow checked={data?.q3_hasLeak === "否" && !data?.q3_ceilingWrapped && data?.q3_repairHistory === "無修繕紀錄"}>
             <span className="font-bold mr-2">滲漏水／壁癌</span>
             <PreviewResult
-              checked={data?.q3_hasLeak === "是"}
+              checked={data?.q3_hasLeak === "是" || !!data?.q3_ceilingWrapped}
               label={labels.q3() || "有（含壁癌／水漬／修繕痕跡）"}
               isWarning={true}
             />
@@ -242,31 +263,25 @@ export const getBuildingCoreBlocks = (
         <>
           <SectionHeader title="4. 建物結構安全評估（含瑕疵與傾斜）" />
           <CheckRow checked={data?.q4_hasIssue === "否"}>
-            <span className="font-bold mr-2">結構瑕疵</span>
+            <span className="font-bold mr-2">結構牆面與樑柱現況</span>
             <PreviewResult
-              checked={data?.q4_hasIssue === "是"}
-              label={labels.q4() || (!data?.q4_hasOther ? "有" : "")}
-              isWarning={true}
-            />
-            <PreviewResult
-              checked={!!data?.q4_hasOther}
-              label={
-                data?.q4_otherDesc
-                  ? `其他未列項目：${data.q4_otherDesc}`
-                  : "其他未列項目"
+              checked={
+                data?.q4_hasIssue === "是" ||
+                !!data?.q4_ceilingWrapped
               }
+              label={labels.q4() || "有"}
               isWarning={true}
             />
             <PreviewResult checked={data?.q4_hasIssue === "否"} label="無" />
           </CheckRow>
           <CheckRow checked={data?.q5_hasTilt === "否"}>
-            <span className="font-bold mr-2">傾斜現況</span>
+            <span className="font-bold mr-2">建物傾斜現況</span>
             <PreviewResult
               checked={data?.q5_hasTilt !== "否" && !!data?.q5_hasTilt}
               label={
                 (data?.q5_hasTilt === "是"
                   ? "有"
-                  : data?.q5_hasTilt === "待查證"
+                  : data?.q5_hasTilt === "待查證" || data?.q5_hasTilt === "疑似"
                     ? "待查證（待測量）"
                     : data?.q5_hasTilt) +
                 (data?.q5_desc ? "：" + data.q5_desc : "") +
@@ -297,17 +312,8 @@ export const getBuildingCoreBlocks = (
             <span className="font-bold mr-2">電、水與瓦斯設備現況</span>
             <PreviewResult checked={data?.q7_hasIssue === "否"} label="無異常" />
             <PreviewResult
-              checked={data?.q7_hasIssue === "是"}
-              label={labels.q7() || (!data?.q7_hasOther ? "有異常" : "")}
-              isWarning={true}
-            />
-            <PreviewResult
-              checked={!!data?.q7_hasOther}
-              label={
-                data?.q7_otherDesc
-                  ? `其他未列項目：${data.q7_otherDesc}`
-                  : "其他未列項目"
-              }
+              checked={data?.q7_hasIssue === "是" || !!data?.q7_hasOther}
+              label={labels.q7() || "有異常"}
               isWarning={true}
             />
           </CheckRow>
@@ -319,19 +325,6 @@ export const getBuildingCoreBlocks = (
   return blocks;
 };
 
-export const HousePrintPage1Factory = ({
-  data,
-  hideUtilities = false,
-}: {
-  data: SurveyData;
-  hideUtilities?: boolean;
-}) => (
-  <>
-    {getBuildingCoreBlocks(data, hideUtilities).map((b) => (
-      <React.Fragment key={b.id}>{b.node}</React.Fragment>
-    ))}
-  </>
-);
 
 export const getCommonExtraBlocks = (
   data: SurveyData,
@@ -360,13 +353,13 @@ export const getCommonExtraBlocks = (
               !isHousePrivateRoad
             }
           >
-            <span className="font-bold mr-2">進出現況</span>
+            <span className="font-bold mr-2">進出通行現況</span>
             <PreviewResult
               checked={
                 data?.q14_access === "通行順暢" ||
                 data?.q14_access?.includes("順暢")
               }
-              label={`通行順暢${data.q14_ownership || data.q14_protection || data.q14_protectionDesc ? ` [${data.q14_ownership || ""}${data.q14_protection ? "／" + data.q14_protection : ""}${data.q14_protectionDesc ? ` （${data.q14_protectionDesc}）` : ""}]` : ""}${formatAccessLandAddress(data.q14_section, data.q14_subSection, data.q14_number) ? ` ${formatAccessLandAddress(data.q14_section, data.q14_subSection, data.q14_number)}` : ""}`}
+              label={`通行順暢${data.q14_ownership || data.q14_protection || data.q14_protectionDesc ? ` [${data.q14_ownership || ""}${data.q14_protection ? "／" + data.q14_protection : ""}${data.q14_protectionDesc ? `（${data.q14_protectionDesc}）` : ""}]` : ""}${formatAccessLandAddress(data.q14_section, data.q14_subSection, data.q14_number) ? ` ${formatAccessLandAddress(data.q14_section, data.q14_subSection, data.q14_number)}` : ""}`}
               isWarning={isHousePrivateRoad}
               forceSafe={!isHousePrivateRoad}
             />
@@ -430,10 +423,10 @@ export const getCommonExtraBlocks = (
                       />,
                     );
                   }
-                  if (data.q14_roadWidth) {
+                  if (data.q14_roadWidth?.trim()) {
                     items.push(
                       <span className="font-bold border-l-0">
-                        路寬：{data.q14_roadWidth}米
+                        路寬：{formatMeters(data.q14_roadWidth)}
                       </span>,
                     );
                   }
@@ -503,49 +496,53 @@ export const getCommonExtraBlocks = (
         />
         <CheckRow checked={!!data?.q16_noFacilities}>
           <span className="font-bold mr-2 shrink-0">重要環境設施</span>
-          {data?.q16_noFacilities && (
-            <span className="font-medium">無重要環境設施</span>
-          )}
+          <PreviewResult
+            checked={!!data?.q16_noFacilities}
+            label="無重要環境設施"
+          />
           {!data?.q16_noFacilities &&
-            data?.q16_items &&
-            data.q16_items.length > 0 && (
-              <span className="font-medium mr-2">{data.q16_items.join("、")}</span>
+            ((data?.q16_items && data.q16_items.length > 0) ||
+              data?.q16_hasOther) && (
+              <PreviewResult
+                checked={true}
+                label={[
+                  ...(data?.q16_items || []),
+                  ...(data?.q16_hasOther
+                    ? [
+                        data.q16_other
+                          ? `其他未列項目：${data.q16_other}`
+                          : "其他未列項目",
+                      ]
+                    : []),
+                ].join("、")}
+                isWarning={true}
+              />
             )}
-          {data?.q16_hasOther && (
-            <PreviewResult
-              checked={!!data?.q16_hasOther}
-              label={
-                data.q16_other
-                  ? `其他未列項目：${data.q16_other}`
-                  : "其他未列項目"
-              }
-              isWarning={true}
-            />
-          )}
         </CheckRow>
         <CheckRow checked={!!data?.q16_2_noFacilities}>
           <span className="font-bold mr-2 shrink-0">常見環境抗性設施</span>
-          {data?.q16_2_noFacilities && (
-            <span className="font-medium">無常見環境抗性設施</span>
-          )}
+          <PreviewResult
+            checked={!!data?.q16_2_noFacilities}
+            label="無常見環境抗性設施"
+          />
           {!data?.q16_2_noFacilities &&
-            data?.q16_2_items &&
-            data.q16_2_items.length > 0 && (
-              <span className="font-medium inline-block mr-2">
-                {data.q16_2_items.join("、")}
-              </span>
+            ((data?.q16_2_items && data.q16_2_items.length > 0) ||
+              data?.q16_2_hasOther) && (
+              <PreviewResult
+                checked={true}
+                label={[
+                  ...(data?.q16_2_items || []),
+                  ...(data?.q16_2_hasOther
+                    ? [
+                        data.q16_2_other
+                          ? `其他未列項目：${data.q16_2_other}`
+                          : "其他未列項目",
+                      ]
+                    : []),
+                ].join("、")}
+                isWarning={true}
+              />
             )}
-          {data?.q16_2_hasOther && (
-            <PreviewResult
-              checked={!!data?.q16_2_hasOther}
-              label={
-                data.q16_2_other
-                  ? `其他未列項目：${data.q16_2_other}`
-                  : "其他未列項目"
-              }
-              isWarning={true}
-            />
-          )}
         </CheckRow>
       </>
     ),
@@ -560,7 +557,7 @@ export const getCommonExtraBlocks = (
             type === "house"
               ? `${startIdx + 2}. 本案與社區特殊或影響交易事項`
               : type === "land"
-                ? `${startIdx + 1}. 本案與社區特殊或影響交易事項`
+                ? `${startIdx + 1}. 本案或周圍特殊或影響交易事項`
                 : `${type === "factory" ? startIdx + 1 : startIdx + 2}. 本案與社區特殊或影響交易事項`
           }
         />
@@ -599,7 +596,7 @@ export const getCommonExtraBlocks = (
           }
         >
           <span className="font-bold mr-2">
-            {type === "land" ? "特殊或影響交易事項" : "補充事項"}
+            {type === "land" ? "特殊或影響交易事項" : "其他特殊或影響交易狀況補充"}
           </span>
           <PreviewResult
             checked={
@@ -643,19 +640,4 @@ export const getCommonExtraBlocks = (
   return blocks;
 };
 
-export const CommonExtraQuestions = ({
-  data,
-  startIdx,
-  type,
-}: {
-  data: SurveyData;
-  startIdx: number;
-  type: SurveyType;
-}) => (
-  <>
-    {getCommonExtraBlocks(data, startIdx, type).map((b) => (
-      <React.Fragment key={b.id}>{b.node}</React.Fragment>
-    ))}
-  </>
-);
 

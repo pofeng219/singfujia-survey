@@ -16,16 +16,18 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
     
     const isGroupA = GROUP_A_TYPES.includes(data.propertyType);
 
+    const hasText = (v?: string) => !!(v && v.trim());
+
     // --- Status Logic Helpers for Step 3 ---
     const getEnvStatus = (): SectionStatus => {
         if (!data.q16_noFacilities) {
             if ((!data.q16_items || data.q16_items.length === 0) && !data.q16_hasOther) return 'incomplete';
-            if (data.q16_hasOther && !data.q16_other) return 'incomplete';
+            if (data.q16_hasOther && !hasText(data.q16_other)) return 'incomplete';
         }
 
         if (!data.q16_2_noFacilities) {
             if ((!data.q16_2_items || data.q16_2_items.length === 0) && !data.q16_2_hasOther) return 'incomplete';
-            if (data.q16_2_hasOther && !data.q16_2_other) return 'incomplete';
+            if (data.q16_2_hasOther && !hasText(data.q16_2_other)) return 'incomplete';
         }
 
         return 'complete';
@@ -35,17 +37,17 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         const issueKey = type === 'land' ? 'land_q8_special' : 'q17_issue';
         const descKey = type === 'land' ? 'land_q8_special_desc' : 'q17_desc';
         if (!data[issueKey]) return 'incomplete';
-        if ((data[issueKey] === '是' || data[issueKey] === '待查證') && !data[descKey]) return 'incomplete';
+        if ((data[issueKey] === '是' || data[issueKey] === '待查證') && !hasText(data[descKey] as string)) return 'incomplete';
         if (type !== 'land' && type !== 'parking') {
             if (!data.q17_homicide) return 'incomplete';
-            if ((data.q17_homicide === '是' || data.q17_homicide === '待查證') && !data.q17_homicide_desc) return 'incomplete';
+            if ((data.q17_homicide === '是' || data.q17_homicide === '有' || data.q17_homicide === '待查證') && !hasText(data.q17_homicide_desc)) return 'incomplete';
         }
         return 'complete';
     };
 
     const getPublicFacilitiesStatus = (): SectionStatus => {
         if (!data.publicFacilities) return 'incomplete';
-        if (data.publicFacilities === '無法進入' && !data.publicFacilitiesReason) return 'incomplete';
+        if (data.publicFacilities === '無法進入' && !hasText(data.publicFacilitiesReason)) return 'incomplete';
         return 'complete';
     };
 
@@ -53,7 +55,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         if (!data.q8_stairIssue) return 'incomplete';
         if (data.q8_stairIssue === '是') {
             if (!data.q8_stairItems || data.q8_stairItems.length === 0) return 'incomplete';
-            if (data.q8_stairItems.includes('其他未列項目') && !data.q8_stairOther) return 'incomplete';
+            if (data.q8_stairItems.includes('其他未列項目') && !hasText(data.q8_stairOther)) return 'incomplete';
         }
         return 'complete';
     };
@@ -67,14 +69,14 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 if (!data.q9_water_booster_items || data.q9_water_booster_items.length === 0) return 'incomplete';
                 if (type === 'factory' && !isGroupA && !data.q9_water_booster_maintenance) return 'incomplete';
             }
-            if (data.q9_hasOther && !data.q9_otherDesc) return 'incomplete';
+            if (data.q9_hasOther && !hasText(data.q9_otherDesc)) return 'incomplete';
         }
         return 'complete';
     };
 
     const getLandQ6Status = (): SectionStatus => {
         if (!data.land_q6_limit) return 'incomplete';
-        if (data.land_q6_limit === '是' && !data.land_q6_limit_desc) return 'incomplete';
+        if (data.land_q6_limit === '是' && !hasText(data.land_q6_limit_desc)) return 'incomplete';
         return 'complete';
     };
 
@@ -82,7 +84,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         if (!data.land_q7_user) return 'incomplete';
         if (data.land_q7_user === '非所有權人使用') {
             if (!data.land_q7_user_detail) return 'incomplete';
-            if (['承租中', '無償借用', '被占用', '其他未列項目'].includes(data.land_q7_user_detail) && !data.land_q7_user_desc) return 'incomplete';
+            if (['承租中', '無償借用', '被占用', '其他未列項目'].includes(data.land_q7_user_detail) && !hasText(data.land_q7_user_desc)) return 'incomplete';
         }
         
         if (!data.land_q7_crops) return 'incomplete';
@@ -90,13 +92,13 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             if (!data.land_q7_crops_type || data.land_q7_crops_type.length === 0) return 'incomplete';
             if (data.land_q7_crops_type.includes('經濟作物')) {
                 if (!data.land_q7_crops_econ_detail) return 'incomplete';
-                if (data.land_q7_crops_econ_detail === '其他未列項目' && !data.land_q7_crops_econ_detail_other) return 'incomplete';
+                if (data.land_q7_crops_econ_detail === '其他未列項目' && !hasText(data.land_q7_crops_econ_detail_other)) return 'incomplete';
             }
             if (data.land_q7_crops_type.includes('景觀植栽')) {
                 if (!data.land_q7_crops_land_detail) return 'incomplete';
-                if (data.land_q7_crops_land_detail === '其他未列項目' && !data.land_q7_crops_land_detail_other) return 'incomplete';
+                if (data.land_q7_crops_land_detail === '其他未列項目' && !hasText(data.land_q7_crops_land_detail_other)) return 'incomplete';
             }
-            if (data.land_q7_crops_type.includes('其他未列項目') && !data.land_q7_crops_other) return 'incomplete';
+            if (data.land_q7_crops_type.includes('其他未列項目') && !hasText(data.land_q7_crops_other)) return 'incomplete';
         }
 
         if (!data.land_q7_build) return 'incomplete';
@@ -104,18 +106,18 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             if (!data.land_q7_build_type || data.land_q7_build_type.length === 0) return 'incomplete';
             if (data.land_q7_build_type.includes('有保存登記')) {
                 if (!data.land_q7_build_reg_ownership) return 'incomplete';
-                if (data.land_q7_build_reg_ownership === '其他未列項目' && !data.land_q7_build_reg_detail) return 'incomplete';
+                if (data.land_q7_build_reg_ownership === '其他未列項目' && !hasText(data.land_q7_build_reg_detail)) return 'incomplete';
             }
             if (data.land_q7_build_type.includes('未保存登記')) {
                 if (!data.land_q7_build_unreg_ownership) return 'incomplete';
-                if (data.land_q7_build_unreg_ownership === '其他未列項目' && !data.land_q7_build_unreg_detail) return 'incomplete';
+                if (data.land_q7_build_unreg_ownership === '其他未列項目' && !hasText(data.land_q7_build_unreg_detail)) return 'incomplete';
             }
-            if (data.land_q7_build_type.includes('其他未列項目') && !data.land_q7_build_other) return 'incomplete';
+            if (data.land_q7_build_type.includes('其他未列項目') && !hasText(data.land_q7_build_other)) return 'incomplete';
         }
 
         if (!data.land_q7_solar) return 'incomplete';
         if (!data.land_water_booster) return 'incomplete';
-        if (data.land_water_booster === '有設置' && (!data.land_water_booster_items || data.land_water_booster_items.length === 0)) return 'incomplete';
+        if ((data.land_water_booster === '有設置' || data.land_water_booster === '有') && (!data.land_water_booster_items || data.land_water_booster_items.length === 0)) return 'incomplete';
 
         if (!data.land_q7_fire_setback && data.propertyType === '工業地') return 'incomplete';
         if (!data.land_q7_road_opened && data.propertyType === '其他未列項目') return 'incomplete';
@@ -127,17 +129,21 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         if (!data.land_q7_facilities) return 'incomplete';
         if (data.land_q7_facilities === '是') {
             if ((!data.land_q7_facilities_items || data.land_q7_facilities_items.length === 0)) return 'incomplete';
-            if (data.land_q7_facilities_items.includes('其他未列項目') && !data.land_q7_facilities_other) return 'incomplete';
+            if (data.land_q7_facilities_items.includes('其他未列項目') && !hasText(data.land_q7_facilities_other)) return 'incomplete';
         }
         return 'complete';
     };
 
     const getParkingStatus = (): SectionStatus => {
-        if (data.q10_noParking) return 'complete';
+        if (data.q10_noParking) {
+            if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
+            if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
+            return 'complete';
+        }
         
         // 1. Parking Method
         if ((!data.q10_parkTypes || data.q10_parkTypes.length === 0) && !data.q10_hasParkTypeOther) return 'incomplete';
-        if (data.q10_hasParkTypeOther && !data.q10_parkTypeOther) return 'incomplete';
+        if (data.q10_hasParkTypeOther && !hasText(data.q10_parkTypeOther)) return 'incomplete';
 
         if (data.q10_parkTypes?.includes("坡道機械") && !data.q10_rampMechLoc) return 'incomplete';
         if (data.q10_parkTypes?.includes("升降機械") && !data.q10_liftMechLoc) return 'incomplete';
@@ -145,39 +151,39 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         // 2. Parking Number
         if (!parkingLogic.disableNumber) {
             if (!data.q10_parkingNumberType) return 'incomplete';
-            if (data.q10_parkingNumberType === 'number' && !data.q10_parkingNumberVal) return 'incomplete';
+            if (data.q10_parkingNumberType === 'number' && !hasText(data.q10_parkingNumberVal)) return 'incomplete';
         }
 
         // 3. Car Usage
         if (!parkingLogic.disableCarStatus) {
             if ((!data.q10_carUsage || data.q10_carUsage.length === 0) && !data.q10_hasCarUsageOther) return 'incomplete';
-            if (data.q10_carUsage?.includes("須固定抽籤") && !data.q10_carLotteryMonth) return 'incomplete';
-            if (data.q10_hasCarUsageOther && !data.q10_carUsageOther) return 'incomplete';
+            if (data.q10_carUsage?.includes("須固定抽籤") && !hasText(data.q10_carLotteryMonth)) return 'incomplete';
+            if (data.q10_hasCarUsageOther && !hasText(data.q10_carUsageOther)) return 'incomplete';
         }
 
         // 4. Car Dimensions
         if (!parkingLogic.disableCarSize) {
              if (!data.q10_measureType) return 'incomplete';
              if (data.q10_measureType !== '無法測量' && data.q10_measureType !== '無法測量也無相關資訊') {
-                 if (!data.q10_dimL || !data.q10_dimW || !data.q10_dimH) return 'incomplete';
+                 if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
              }
         }
         
         // Mechanical Weight
-        if (type !== 'factory' && !parkingLogic.disableWeight && !data.q10_mechWeight) return 'incomplete';
+        if (type !== 'factory' && !parkingLogic.disableWeight && !hasText(data.q10_mechWeight)) return 'incomplete';
         
         // Entry Height
         if (!parkingLogic.disableHeight) {
             if (!data.q10_entryHeight) return 'incomplete';
-            if (data.q10_entryHeight === '無資訊告示牌' && !data.q10_entryHeight_desc) return 'incomplete';
+            if (data.q10_entryHeight === '無資訊告示牌' && !hasText(data.q10_entryHeight_desc)) return 'incomplete';
         }
 
         // 5. Lane Land Number
-        if (!data.q10_laneSection || !data.q10_laneNumber) return 'incomplete';
+        if (!hasText(data.q10_laneSection) || !hasText(data.q10_laneNumber)) return 'incomplete';
 
         // 6. Motorcycle Usage
         if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
-        if (data.q10_hasMotoUsageOther && !data.q10_motoUsageOther) return 'incomplete';
+        if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
 
         // 7. Charging Equipment
         if (!data.q10_charging) return 'incomplete';
@@ -186,12 +192,12 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         if (!data.q11_hasIssue) return 'incomplete';
         if (data.q11_hasIssue === '是') {
             if ((!data.q11_items || data.q11_items.length === 0) && !data.q11_hasOther) return 'incomplete';
-            if (data.q11_hasOther && !data.q11_other) return 'incomplete';
+            if (data.q11_hasOther && !hasText(data.q11_other)) return 'incomplete';
         }
 
         // 9. Parking Notes
         if (!data.q12_hasNote) return 'incomplete';
-        if (data.q12_hasNote === '是' && !data.q12_note) return 'incomplete';
+        if (data.q12_hasNote === '是' && !hasText(data.q12_note)) return 'incomplete';
 
         return 'complete';
     };
@@ -200,16 +206,16 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         return (
             <StepContainer title="第三步：環境與其他" type={type} themeText={themeText}>
                 <EnvironmentSection 
-                    data={data} update={update} toggleArr={toggleArr} id="section-q16" title="2. 重要環境設施／常見環境抗性設施" highlightedId={highlightedField} 
+                    data={data} update={update} toggleArr={toggleArr} id="section-q16" title="2. 重要環境設施與常見環境抗性設施" highlightedId={highlightedField} 
                     warningText="※內政部於 104 年 10 月新版不動產說明書中，房仲業者須對於受託銷售之不動產，應調查周邊半徑 300 公尺範圍內之重要環境設施"
                     status={getEnvStatus()}
                 />
                 <NotesSection 
                     data={data} setData={setData} update={update} id="section-q17" title="3. 本案或本社區須注意的事項" highlightedId={highlightedField} type={type}
-                    warningText="※車道出入周圍有菜市場/夜市須注意、危險建築、新聞事件、糾紛等" 
+                    warningText="※車道出入周圍有菜市場／夜市須注意、危險建築、新聞事件、糾紛等" 
                     status={getNotesStatus()}
                 />
-                <SurveySection id="section-signature" highlighted={highlightedField === 'section-signature'} title="4. 調查人員簽章" status={data.signatureImage ? 'complete' : 'incomplete'}>
+                <SurveySection id="section-signature" highlighted={highlightedField === 'section-signature'} title="4. 調查人員簽章" status={data.signatureImage ? 'complete' : 'neutral'}>
                     <SignaturePad value={data.signatureImage} onChange={(v) => update('signatureImage', v)} />
                 </SurveySection>
             </StepContainer>
@@ -518,7 +524,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                                 <div className="p-4 bg-white rounded-xl border-2 border-slate-200"><AccordionRadio options={['所有權人擁有', '出租中', '其他未列項目']} value={data.land_q7_build_reg_ownership || ''} onChange={v => setData(prev => ({ ...prev, land_q7_build_reg_ownership: v, land_q7_build_reg_detail: v === '其他未列項目' ? prev.land_q7_build_reg_detail : '' }))} renderDetail={(opt3) => opt3 === '其他未列項目' ? <DetailInput value={data.land_q7_build_reg_detail || ''} onChange={v => update('land_q7_build_reg_detail', v)} placeholder="說明現況" /> : null} /></div>
                                                             )}
                                                             {bType === '未保存登記' && (
-                                                                <div className="p-4 bg-white rounded-xl border-2 border-slate-200"><AccordionRadio options={['擁有稅籍(有稅籍證明)', '出租中', '其他未列項目']} value={data.land_q7_build_unreg_ownership || ''} onChange={v => setData(prev => ({ ...prev, land_q7_build_unreg_ownership: v, land_q7_build_unreg_detail: v === '其他未列項目' ? prev.land_q7_build_unreg_detail : '' }))} renderDetail={(opt3) => opt3 === '其他未列項目' ? <DetailInput value={data.land_q7_build_unreg_detail || ''} onChange={v => update('land_q7_build_unreg_detail', v)} placeholder="說明現況" /> : null} /></div>
+                                                                <div className="p-4 bg-white rounded-xl border-2 border-slate-200"><AccordionRadio options={['擁有稅籍（有稅籍證明）', '出租中', '其他未列項目']} value={data.land_q7_build_unreg_ownership === '擁有稅籍(有稅籍證明)' ? '擁有稅籍（有稅籍證明）' : (data.land_q7_build_unreg_ownership || '')} onChange={v => setData(prev => ({ ...prev, land_q7_build_unreg_ownership: v, land_q7_build_unreg_detail: v === '其他未列項目' ? prev.land_q7_build_unreg_detail : '' }))} renderDetail={(opt3) => opt3 === '其他未列項目' ? <DetailInput value={data.land_q7_build_unreg_detail || ''} onChange={v => update('land_q7_build_unreg_detail', v)} placeholder="說明現況" /> : null} /></div>
                                                             )}
                                                             {bType === '其他未列項目' && (
                                                                 <DetailInput value={data.land_q7_build_other || ''} onChange={v => update('land_q7_build_other', v)} placeholder="說明現況" />
@@ -546,7 +552,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                         <QuestionBlock>
                             <p className="dynamic-text-h2 font-black mb-4 text-slate-800 dark:text-slate-100 leading-normal">加壓受水設備</p>
                             <div className="mb-6">
-                                <InlineWarning>※本項由使用者自行管理維護，若物件型態為道路用地／公設地，確認是否為自來水公司之公共設施，或鄰地非法佔用</InlineWarning>
+                                <InlineWarning>※本項由使用者自行管理維護，若物件型態為道路用地／公設地，確認是否為自來水公司之公共設施，或鄰地非法占用</InlineWarning>
                             </div>
                             <AccordionRadio 
                                 options={['無設置', '有設置']} 
@@ -644,93 +650,101 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             if (data.land_q1_elec.includes('一般用電') || data.land_q1_elec.includes('動力用電')) {
                  if (!data.land_q1_elec_meter) return 'incomplete';
                  if (!data.land_q1_elec_capacity) return 'incomplete';
+                 if (data.land_q1_elec_capacity === '其他未列項目' && !hasText(data.land_q1_elec_capacity_other)) return 'incomplete';
                  if (data.land_q1_elec.includes('動力用電') && !data.land_q1_elec_voltage) return 'incomplete';
             }
-            if (data.land_q1_elec === '其他未列項目' && !data.land_q1_elec_other) return 'incomplete';
+            if (data.land_q1_elec === '其他未列項目' && !hasText(data.land_q1_elec_other)) return 'incomplete';
             if (!data.land_q1_water) return 'incomplete';
             if (data.land_q1_water === '是' && (!data.land_q1_water_cat || data.land_q1_water_cat.length === 0)) return 'incomplete';
             if (data.land_q1_water === '是') {
                  if (data.land_q1_water_cat?.includes('自來水')) {
                      if (!data.land_q1_water_tap_detail) return 'incomplete';
-                     if (data.land_q1_water_tap_detail === '其他未列項目' && !data.land_q1_water_tap_other) return 'incomplete';
+                     if (data.land_q1_water_tap_detail === '其他未列項目' && !hasText(data.land_q1_water_tap_other)) return 'incomplete';
                  }
                  if (data.land_q1_water_cat?.includes('地下水') && !data.land_q1_water_ground_detail) return 'incomplete';
             }
-            if (data.land_q1_water === '其他未列項目' && !data.land_q1_water_other) return 'incomplete';
+            if (data.land_q1_water === '其他未列項目' && !hasText(data.land_q1_water_other)) return 'incomplete';
             if (!data.land_q1_gas) return 'incomplete';
             if (type === 'factory' && showWaterBooster && !data.house_solar_status) return 'incomplete';
-            if (showWaterBooster && !data.water_booster) return 'incomplete';
+            if (showWaterBooster) {
+                if (!data.water_booster) return 'incomplete';
+                if ((data.water_booster === '有設置' || data.water_booster === '有') && (!data.water_booster_items || data.water_booster_items.length === 0)) return 'incomplete';
+            }
             if (!data.land_q1_other_new) return 'incomplete';
-            if (data.land_q1_other_new === '是' && !data.land_q1_other_desc) return 'incomplete';
+            if (data.land_q1_other_new === '是' && !hasText(data.land_q1_other_desc)) return 'incomplete';
             return 'complete';
         };
          
     const getFactoryStructStatus = (): SectionStatus => {
         if (!data.factory_spec_unknown) {
-            if (!data.factory_height || !data.factory_width || !data.factory_depth || !data.factory_floor_height) return 'incomplete';
+            if (!hasText(data.factory_height) || !hasText(data.factory_width) || !hasText(data.factory_depth) || !hasText(data.factory_floor_height)) return 'incomplete';
         }
         if (!data.factory_floor_condition || data.factory_floor_condition.length === 0) return 'incomplete';
-        if (data.factory_floor_condition.includes('其他未列項目') && !data.factory_floor_condition_other) return 'incomplete';
+        if (data.factory_floor_condition.includes('其他未列項目') && !hasText(data.factory_floor_condition_other)) return 'incomplete';
         if (!data.factory_fire_inspection) return 'incomplete';
         if (!data.factory_fire_safety || data.factory_fire_safety.length === 0) return 'incomplete';
-        if (data.factory_fire_safety.includes('其他未列項目') && !data.factory_fire_safety_other) return 'incomplete';
+        if (data.factory_fire_safety.includes('其他未列項目') && !hasText(data.factory_fire_safety_other)) return 'incomplete';
         return 'complete';
     };
 
         const getFactoryHardwareStatus = (): SectionStatus => {
             if (!data.factory_elevator) return 'incomplete';
             if (data.factory_elevator !== '無') {
-                if (!data.factory_elevator_status || !data.factory_elevator_capacity || !data.factory_elevator_dim || !data.factory_elevator_door_dim) return 'incomplete';
+                if (!data.factory_elevator_status || !hasText(data.factory_elevator_capacity) || !hasText(data.factory_elevator_dim) || !hasText(data.factory_elevator_door_dim)) return 'incomplete';
             }
             if (!data.factory_crane) return 'incomplete';
             if (data.factory_crane === '有') {
-                if (!data.factory_crane_desc) return 'incomplete';
+                if (!hasText(data.factory_crane_desc)) return 'incomplete';
             }
             if (!data.factory_waste) return 'incomplete';
             if (data.factory_waste === '有' && !data.factory_waste_has_detail) return 'incomplete';
-            if (data.factory_waste === '其他未列項目' && !data.factory_waste_desc) return 'incomplete';
+            if (data.factory_waste === '其他未列項目' && !hasText(data.factory_waste_desc)) return 'incomplete';
             return 'complete';
         };
 
         const getParkingStatus = (): SectionStatus => {
-            if (data.q10_noParking) return 'complete';
+            if (data.q10_noParking) {
+                if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
+                if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
+                return 'complete';
+            }
             if ((!data.q10_parkTypes || data.q10_parkTypes.length === 0) && !data.q10_hasParkTypeOther) return 'incomplete';
-            if (data.q10_hasParkTypeOther && !data.q10_parkTypeOther) return 'incomplete';
+            if (data.q10_hasParkTypeOther && !hasText(data.q10_parkTypeOther)) return 'incomplete';
 
             if (data.q10_parkTypes?.includes("坡道機械") && !data.q10_rampMechLoc) return 'incomplete';
             if (data.q10_parkTypes?.includes("升降機械") && !data.q10_liftMechLoc) return 'incomplete';
 
             if (!parkingLogic.disableNumber) {
                 if (!data.q10_parkingNumberType) return 'incomplete';
-                if (data.q10_parkingNumberType === 'number' && !data.q10_parkingNumberVal) return 'incomplete';
+                if (data.q10_parkingNumberType === 'number' && !hasText(data.q10_parkingNumberVal)) return 'incomplete';
             }
             if (!parkingLogic.disableCarStatus) {
                 if ((!data.q10_carUsage || data.q10_carUsage.length === 0) && !data.q10_hasCarUsageOther) return 'incomplete';
-                if (data.q10_carUsage?.includes("須固定抽籤") && !data.q10_carLotteryMonth) return 'incomplete';
-                if (data.q10_hasCarUsageOther && !data.q10_carUsageOther) return 'incomplete';
+                if (data.q10_carUsage?.includes("須固定抽籤") && !hasText(data.q10_carLotteryMonth)) return 'incomplete';
+                if (data.q10_hasCarUsageOther && !hasText(data.q10_carUsageOther)) return 'incomplete';
             }
             if (!parkingLogic.disableCarSize) {
                  if (!data.q10_measureType) return 'incomplete';
                  if (data.q10_measureType !== '無法測量' && data.q10_measureType !== '無法測量也無相關資訊') {
-                     if (!data.q10_dimL || !data.q10_dimW || !data.q10_dimH) return 'incomplete';
+                     if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
                  }
             }
             // Factory: Skip weight check as it is hidden
             if (!parkingLogic.disableHeight) {
                 if (!data.q10_entryHeight) return 'incomplete';
-                if (data.q10_entryHeight === '無資訊告示牌' && !data.q10_entryHeight_desc) return 'incomplete';
+                if (data.q10_entryHeight === '無資訊告示牌' && !hasText(data.q10_entryHeight_desc)) return 'incomplete';
             }
-            if (!data.q10_laneSection || !data.q10_laneNumber) return 'incomplete';
+            if (!hasText(data.q10_laneSection) || !hasText(data.q10_laneNumber)) return 'incomplete';
             if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
-            if (data.q10_hasMotoUsageOther && !data.q10_motoUsageOther) return 'incomplete';
+            if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
             if (!data.q10_charging) return 'incomplete';
             if (!data.q11_hasIssue) return 'incomplete';
             if (data.q11_hasIssue === '是') {
                 if ((!data.q11_items || data.q11_items.length === 0) && !data.q11_hasOther) return 'incomplete';
-                if (data.q11_hasOther && !data.q11_other) return 'incomplete';
+                if (data.q11_hasOther && !hasText(data.q11_other)) return 'incomplete';
             }
             if (!data.q12_hasNote) return 'incomplete';
-            if (data.q12_hasNote === '是' && !data.q12_note) return 'incomplete';
+            if (data.q12_hasNote === '是' && !hasText(data.q12_note)) return 'incomplete';
             return 'complete';
         };
 
@@ -768,31 +782,36 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                             <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start transition-opacity duration-300 ${data.factory_spec_unknown ? 'opacity-40 pointer-events-none' : ''}`}>
                                 <div className="w-full">
                                     <UnitInput 
-                                        unit="米" 
+                                        unit="m" 
                                         value={data.factory_height || ''} 
                                         onChange={v => update('factory_height', v)} 
                                         placeholder={getFactoryHeightLabel(data.propertyType)} 
                                         disabled={data.factory_spec_unknown} 
                                     />
-                                    <p className="text-red-500 text-sm mt-1 font-bold">※滴水高度：屋頂最低緣至地面</p>
+                                    {getFactoryHeightLabel(data.propertyType) === '滴水高度' && (
+                                        <p className="text-red-500 text-sm mt-1 font-bold">※滴水高度：屋頂最低緣至地面</p>
+                                    )}
                                 </div>
                                 <UnitInput 
-                                    unit="米" 
+                                    unit="m" 
                                     value={data.factory_width || ''} 
                                     onChange={v => update('factory_width', v)} 
                                     placeholder="面寬" 
+                                    disabled={data.factory_spec_unknown}
                                 />
                                 <UnitInput 
-                                    unit="米" 
+                                    unit="m" 
                                     value={data.factory_depth || ''} 
                                     onChange={v => update('factory_depth', v)} 
                                     placeholder="深度" 
+                                    disabled={data.factory_spec_unknown}
                                 />
                                 <UnitInput 
-                                    unit="米" 
+                                    unit="m" 
                                     value={data.factory_floor_height || ''} 
                                     onChange={v => update('factory_floor_height', v)} 
                                     placeholder="樓板高度" 
+                                    disabled={data.factory_spec_unknown}
                                 />
                             </div>
                             
@@ -868,15 +887,15 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">載重</span>
-                                                    <UnitInput unit="噸/kg" value={data.factory_elevator_capacity || ''} onChange={v => update('factory_elevator_capacity', v)} placeholder="輸入載重" />
+                                                    <UnitInput unit="噸／kg" value={data.factory_elevator_capacity || ''} onChange={v => update('factory_elevator_capacity', v)} placeholder="輸入載重" />
                                                 </div>
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">車廂尺寸</span>
-                                                    <UnitInput unit="公分" value={data.factory_elevator_dim || ''} onChange={v => update('factory_elevator_dim', v)} placeholder="長x寬x高" />
+                                                    <UnitInput unit="公分" value={data.factory_elevator_dim || ''} onChange={v => update('factory_elevator_dim', v)} placeholder="長×寬×高" />
                                                 </div>
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">開門尺寸</span>
-                                                    <UnitInput unit="公分" value={data.factory_elevator_door_dim || ''} onChange={v => update('factory_elevator_door_dim', v)} placeholder="長x寬x高" />
+                                                    <UnitInput unit="公分" value={data.factory_elevator_door_dim || ''} onChange={v => update('factory_elevator_door_dim', v)} placeholder="長×寬×高" />
                                                 </div>
                                             </div>
                                         </div>
@@ -959,7 +978,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
 
                 {/* 9. Parking */}
                 {simpleParking ? (
-                    <SurveySection id="section-factory-parking" highlighted={highlightedField === 'section-factory-parking'} title="9. 車位資訊" status={data.factory_parking_desc ? 'complete' : 'incomplete'}>
+                    <SurveySection id="section-factory-parking" highlighted={highlightedField === 'section-factory-parking'} title="9. 車位資訊" status={hasText(data.factory_parking_desc) ? 'complete' : 'incomplete'}>
                          <QuestionBlock>
                             <p className="dynamic-text-h2 font-black text-slate-700 mb-4">停車資訊說明</p>
                             <DetailInput value={data.factory_parking_desc || ''} onChange={v => update('factory_parking_desc', v)} placeholder="如：門口可停3台車" />

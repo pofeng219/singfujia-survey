@@ -1,7 +1,7 @@
 
 import { SurveyData, EnvCategory } from "./types";
 
-const getCurrentDate = () => {
+export const getCurrentDate = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
@@ -13,7 +13,7 @@ export const SYSTEM_LAST_UPDATED =
         ? __SYSTEM_LAST_UPDATED__
         : `系統於 ${new Date().getFullYear() - 1911} 年 ${String(new Date().getMonth() + 1).padStart(2, '0')} 月 ${String(new Date().getDate()).padStart(2, '0')} 日更新`;
 
-export const INITIAL_STATE: SurveyData = {
+export const createInitialState = (): SurveyData => ({
     caseName: '', authNumber: '', storeName: '', agentName: '', address: '', 
     fillDate: getCurrentDate(), version: '1150101版',
     access: '', accessType: [], accessOther: '', 
@@ -90,7 +90,7 @@ export const INITIAL_STATE: SurveyData = {
     land_infra_other_status: '', land_infra_other_facility_desc: '', 
 
     land_q1_elec: '', land_q1_elec_detail: '', land_q1_elec_detail_other: '', land_q1_elec_other: '', 
-    land_q1_elec_meter: '', land_q1_elec_voltage: '', land_q1_elec_capacity: '',
+    land_q1_elec_meter: '', land_q1_elec_voltage: '', land_q1_elec_capacity: '', land_q1_elec_capacity_other: '',
     
     land_q1_water: '', land_q1_water_cat: [], land_q1_water_tap_detail: '', land_q1_water_tap_other: '', land_q1_water_ground_detail: '', land_q1_water_irr_detail: '', land_q1_water_other: '',
     land_q1_gas: '',
@@ -119,7 +119,9 @@ export const INITIAL_STATE: SurveyData = {
     soil_q1_status: '', soil_q1_desc: '', // New
 
     signatureImage: '',
-};
+});
+
+export const INITIAL_STATE: SurveyData = createInitialState();
 
 export const EXT_LIST = ["頂樓增建", "露台增建", "夾層增建", "防火巷增建", "陽台增建", "天井增建", "一樓空地增建", "地下室增建", "陽台外推", "平台外推", "上下樓層內梯"];
 export const LEAK_LOCATIONS = ["屋頂", "外牆", "窗框", "冷熱水器", "浴室", "前陽台", "後陽台", "廚房", "臥室", "客廳"];
@@ -210,7 +212,7 @@ export const FACILITIES_GROUP_A = [
     "變電箱／桶", 
     "基地台", 
     "門前／車輛出入有消防栓", 
-    "門前／車輛出入有電線杆"
+    "門前／車輛出入有電線桿"
 ];
 
 // Land specific facilities base options
