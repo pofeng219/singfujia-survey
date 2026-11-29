@@ -178,7 +178,7 @@ export const UtilitiesSection = ({
                                             <div className="p-4 md:p-6 bg-white rounded-[1.5rem] border-3 border-slate-200 dark:bg-slate-900/50 dark:border-slate-600">
                                                 <AccordionRadio 
                                                     options={data.propertyType === '農地' ? ['民生用電', '農業用電', '其他未列項目'] : ['獨立電錶', '共有電錶']} 
-                                                    value={data.land_q1_elec_detail || ''} 
+                                                    value={data.land_q1_elec_detail === '共用電錶' ? '共有電錶' : (data.land_q1_elec_detail || '')} 
                                                     onChange={v => { update('land_q1_elec_detail', v); if (v !== '其他未列項目') update('land_q1_elec_detail_other', ''); }} 
                                                     renderDetail={
                                                         data.propertyType === '農地' ? (opt2) => (
@@ -249,7 +249,7 @@ export const UtilitiesSection = ({
                                                     <p className="font-bold">自來水：</p>
                                                     <AccordionRadio 
                                                         options={['獨立水錶', '共有水錶', '其他未列項目']} 
-                                                        value={data.land_q1_water_tap_detail || ''} 
+                                                        value={data.land_q1_water_tap_detail === '共用水錶' ? '共有水錶' : (data.land_q1_water_tap_detail || '')} 
                                                         onChange={v => { update('land_q1_water_tap_detail', v); if (v !== '其他未列項目') update('land_q1_water_tap_other', ''); }} 
                                                         renderDetail={o => o === '其他未列項目' ? <DetailInput value={data.land_q1_water_tap_other || ''} onChange={v => update('land_q1_water_tap_other', v)} placeholder="說明現況" /> : null}
                                                     />
@@ -452,7 +452,7 @@ export const ParkingSection = ({
                         
                         disabled={parkingLogic.disableMethod}
                     />
-                    <div className={`space-y-3 col-span-1 lg:col-span-2 mt-6`}><CheckBox checked={data?.q10_hasParkTypeOther || false} label="其他未列項目" onClick={() => setData(prev => { const nextOther = !prev.q10_hasParkTypeOther; return { ...prev, q10_hasParkTypeOther: nextOther, q10_parkTypeOther: nextOther ? prev.q10_parkTypeOther : '', q10_parkTypes: nextOther ? [] : prev.q10_parkTypes, q10_rampMechLoc: nextOther ? '' : prev.q10_rampMechLoc, q10_liftMechLoc: nextOther ? '' : prev.q10_liftMechLoc }; })} disabled={parkingLogic.disableMethod} />{data?.q10_hasParkTypeOther && (<SubItemHighlight disabled={parkingLogic.disableMethod}><DetailInput value={data.q10_parkTypeOther || ''} onChange={v => update('q10_parkTypeOther', v)} placeholder="騎樓停車" disabled={parkingLogic.disableMethod} /></SubItemHighlight>)}</div>
+                    <div className={`space-y-3 col-span-1 lg:col-span-2 mt-6`}><CheckBox checked={data?.q10_hasParkTypeOther || false} label="其他未列項目" onClick={() => setData(prev => { const nextOther = !prev.q10_hasParkTypeOther; return { ...prev, q10_hasParkTypeOther: nextOther, q10_parkTypeOther: nextOther ? prev.q10_parkTypeOther : '', q10_parkTypes: nextOther ? [] : prev.q10_parkTypes, q10_rampMechLoc: nextOther ? '' : prev.q10_rampMechLoc, q10_liftMechLoc: nextOther ? '' : prev.q10_liftMechLoc }; })} disabled={parkingLogic.disableMethod} />{data?.q10_hasParkTypeOther && (<SubItemHighlight disabled={parkingLogic.disableMethod}><DetailInput value={data.q10_parkTypeOther || ''} onChange={v => update('q10_parkTypeOther', v)} placeholder="如：騎樓停車" disabled={parkingLogic.disableMethod} /></SubItemHighlight>)}</div>
                 </QuestionBlock>
                 
                 {hasCarMethod && (
@@ -820,62 +820,35 @@ export const EnvironmentSection = ({ data, update, toggleArr, id, title, highlig
     );
 };
 
-export const NotesSection = ({ data, setData, update, id, title, highlightedId, type, warningText, status = 'neutral' }: any) => {
+export const NotesSection = ({ data, setData, update, id, title, highlightedId, warningText, status = 'neutral' }: any) => {
     return (
         <SurveySection id={id} highlighted={highlightedId === id} title={title} status={status}>
             {warningText && <InlineWarning>{warningText}</InlineWarning>}
-            
+
             <QuestionBlock>
-                {(type === 'factory' || type === 'land') && (
-                    <p className="dynamic-text-h2 font-black text-slate-700 mb-4 leading-normal">是否有須注意事項</p>
-                )}
                 <AccordionRadio
                     options={['無', '有', '待查證']}
-                    value={(() => {
-                        const raw = type === 'land' ? data?.land_q8_special : data?.q17_issue;
-                        return raw === '否' ? '無' : (raw === '是' ? '有' : (raw || ''));
-                    })()}
+                    value={data?.q17_issue === '否' ? '無' : (data?.q17_issue === '是' ? '有' : (data?.q17_issue || ''))}
                     onChange={v => {
                         const val = v === '無' ? '否' : (v === '有' ? '是' : v);
                         const needsDesc = val === '是' || val === '待查證';
                         setData((p: any) => ({
                             ...p,
-                            [type === 'land' ? 'land_q8_special' : 'q17_issue']: val,
-                            [type === 'land' ? 'land_q8_special_desc' : 'q17_desc']: needsDesc ? (type === 'land' ? p.land_q8_special_desc : p.q17_desc) : ''
+                            q17_issue: val,
+                            q17_desc: needsDesc ? p.q17_desc : ''
                         }));
                     }}
                     renderDetail={(opt) => (opt === '有' || opt === '待查證') ? (
                         <SubItemHighlight>
                             <DetailInput
-                                value={type === 'land' ? (data.land_q8_special_desc || '') : (data.q17_desc || '')}
-                                onChange={v => update(type === 'land' ? 'land_q8_special_desc' : 'q17_desc', v)}
+                                value={data.q17_desc || ''}
+                                onChange={v => update('q17_desc', v)}
                                 placeholder="說明現況"
                             />
                         </SubItemHighlight>
                     ) : null}
                 />
             </QuestionBlock>
-
-            {type !== 'land' && type !== 'parking' && (
-                <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
-                    <BooleanReveal 
-                        label="是否曾發生非自然身故（凶宅）"
-                        value={data?.q17_homicide === '否' ? '無' : (data?.q17_homicide === '是' ? '有' : '')} 
-                        onChange={v => { 
-                            const val = v === '無' ? '否' : (v === '有' ? '是' : ''); 
-                            setData((p: any) => ({
-                                ...p, 
-                                q17_homicide: val, 
-                                q17_homicide_desc: val === '是' ? p.q17_homicide_desc : '' 
-                            })); 
-                        }} 
-                        options={['無', '有']} 
-                        trigger="有"
-                    >
-                        <DetailInput value={data.q17_homicide_desc || ''} onChange={v => update('q17_homicide_desc', v)} placeholder="說明現況" />
-                    </BooleanReveal>
-                </div>
-            )}
         </SurveySection>
     );
 };

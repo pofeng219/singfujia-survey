@@ -136,7 +136,6 @@ export const getHouseLabels = (data: SurveyData) => {
 
 export const getBuildingCoreBlocks = (
   data: SurveyData,
-  hideUtilities = false,
 ): PreviewBlock[] => {
   const labels = getHouseLabels(data);
   const blocks: PreviewBlock[] = [
@@ -296,32 +295,6 @@ export const getBuildingCoreBlocks = (
     },
   ];
 
-  if (!hideUtilities) {
-    blocks.push({
-      id: "core-q5",
-      node: (
-        <>
-          <SectionHeader title="5. 電、水、瓦斯與其他設施使用現況" />
-          <CheckRow checked={data?.q7_hasIssue === "否"}>
-            {data?.q7_gasType && (
-              <div className="mb-1 text-black">
-                <span className="font-bold">瓦斯類型</span>
-                {data.q7_gasType}
-              </div>
-            )}
-            <span className="font-bold mr-2">電、水與瓦斯設備現況</span>
-            <PreviewResult checked={data?.q7_hasIssue === "否"} label="無異常" />
-            <PreviewResult
-              checked={data?.q7_hasIssue === "是" || !!data?.q7_hasOther}
-              label={labels.q7() || "有異常"}
-              isWarning={true}
-            />
-          </CheckRow>
-        </>
-      ),
-    });
-  }
-
   return blocks;
 };
 
@@ -402,7 +375,7 @@ export const getCommonExtraBlocks = (
             data.q14_access?.includes("受限") ||
             data.q14_access === "其他未列項目") &&
             (data.q14_roadMaterial ||
-              data.q14_roadWidth ||
+              data.q14_roadWidth?.trim() ||
               data.q14_buildingLine ||
               data.q14_ditch) && (
               <CheckRow checked={!hasHouseRoadWarning}>
@@ -573,15 +546,17 @@ export const getCommonExtraBlocks = (
             <PreviewResult
               checked={data?.q17_homicide === "是" || data?.q17_homicide === "有"}
               label={
-                data?.q17_homicide_desc ? `有：${data.q17_homicide_desc}` : "有"
+                data?.q17_homicide_desc?.trim()
+                  ? `有：${data.q17_homicide_desc.trim()}`
+                  : "有"
               }
               isWarning={true}
             />
             <PreviewResult
               checked={data?.q17_homicide === "待查證"}
               label={
-                data?.q17_homicide_desc
-                  ? `待查證：${data.q17_homicide_desc}`
+                data?.q17_homicide_desc?.trim()
+                  ? `待查證：${data.q17_homicide_desc.trim()}`
                   : "待查證"
               }
               isWarning={true}
@@ -612,11 +587,12 @@ export const getCommonExtraBlocks = (
                 ? data?.land_q8_special === "是"
                 : data?.q17_issue === "是"
             }
-            label={
-              type === "land"
-                ? data?.land_q8_special_desc || "有"
-                : data?.q17_desc || "有"
-            }
+            label={(() => {
+              const desc = (
+                type === "land" ? data?.land_q8_special_desc : data?.q17_desc
+              )?.trim();
+              return desc ? `有：${desc}` : "有";
+            })()}
             isWarning={true}
           />
           <PreviewResult
@@ -626,8 +602,9 @@ export const getCommonExtraBlocks = (
                 : data?.q17_issue === "待查證"
             }
             label={(() => {
-              const desc =
-                type === "land" ? data?.land_q8_special_desc : data?.q17_desc;
+              const desc = (
+                type === "land" ? data?.land_q8_special_desc : data?.q17_desc
+              )?.trim();
               return desc ? `待查證：${desc}` : "待查證";
             })()}
             isWarning={true}

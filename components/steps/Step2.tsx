@@ -53,7 +53,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         if (!data.q3_hasLeak && !data.q3_ceilingWrapped) return 'incomplete';
         if (data.q3_hasLeak === '是' && !data.q3_ceilingWrapped) {
             if (!data.q3_leakType) return 'incomplete';
-            if (data.q3_leakType !== '全屋天花板包覆' && data.q3_leakType !== '全屋天花板包覆（無法檢查）') {
+            if (!data.q3_leakType.includes('全屋天花板包覆')) {
                 const hasLocations = data.q3_locations && data.q3_locations.length > 0;
                 if (!hasLocations && !data.q3_hasOther && !data.q3_suspected) return 'incomplete';
                 if (data.q3_hasOther && !hasText(data.q3_other)) return 'incomplete';
@@ -171,7 +171,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         }
         if (!parkingLogic.disableCarSize) {
              if (!data.q10_measureType) return 'incomplete';
-             if (data.q10_measureType !== '無法測量' && data.q10_measureType !== '無法測量也無相關資訊') {
+             if (data.q10_measureType === '實際測量' || data.q10_measureType === '依車位資訊告示牌') {
                  if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
              }
         }
@@ -310,7 +310,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                             >
                                 <div className="space-y-6 md:space-y-8 pt-4">
                                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">{EXT_LIST.map(i => (<div key={i} className="space-y-3"><CheckBox checked={data?.q1_items?.includes(i) || false} label={i} onClick={() => { if (i === "地下室增建" && data?.q1_items?.includes(i)) update('q1_basementPartition', false); toggleArr('q1_items', i); }} />{i === "地下室增建" && data?.q1_items?.includes("地下室增建") && (<SubItemHighlight className="mt-4"><CheckBox checked={data?.q1_basementPartition || false} label="內含隔間" onClick={() => update('q1_basementPartition', !data.q1_basementPartition)} /></SubItemHighlight>)}</div>))}</div>
-                                    <div className="space-y-3 text-left"><CheckBox checked={data?.q1_hasOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q1_hasOther: !prev.q1_hasOther, q1_other: prev.q1_hasOther ? '' : prev.q1_other }))} />{data?.q1_hasOther && <SubItemHighlight><DetailInput value={data.q1_other || ''} onChange={v => update('q1_other', v)} placeholder="如遮雨棚增建、平台外推" /></SubItemHighlight>}</div>
+                                    <div className="space-y-3 text-left"><CheckBox checked={data?.q1_hasOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q1_hasOther: !prev.q1_hasOther, q1_other: prev.q1_hasOther ? '' : prev.q1_other }))} />{data?.q1_hasOther && <SubItemHighlight><DetailInput value={data.q1_other || ''} onChange={v => update('q1_other', v)} placeholder="如：遮雨棚增建、平台外推" /></SubItemHighlight>}</div>
                                 </div>
                             </BooleanReveal>
 
@@ -398,7 +398,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                 } else {
                                     const val = v === '無（現況乾燥）' ? '否' : (v === '有（含壁癌／水漬／修繕痕跡）' ? '是' : v);
                                     setData(prev => {
-                                        const wasWrapped = prev.q3_ceilingWrapped || prev.q3_leakType === '全屋天花板包覆' || prev.q3_leakType === '全屋天花板包覆 (無法檢查)' || prev.q3_leakType === '全屋天花板包覆（無法檢查）';
+                                        const wasWrapped = prev.q3_ceilingWrapped || prev.q3_leakType?.includes('全屋天花板包覆');
                                         return {
                                             ...prev,
                                             q3_hasLeak: val,
@@ -421,7 +421,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                 <p className="dynamic-text-h2 font-black mb-4 leading-normal">狀況類別 <span className="text-xl font-normal text-slate-600 block md:inline md:ml-2 dark:text-slate-300">（請確認現場狀況）</span></p>
                                                 <AccordionRadio 
                                                     options={['滲漏水', '壁癌', '兩者皆有']} 
-                                                    value={data.q3_leakType === '全屋天花板包覆' || data.q3_leakType === '全屋天花板包覆 (無法檢查)' || data.q3_leakType === '全屋天花板包覆（無法檢查）' ? '' : (data.q3_leakType || '')} 
+                                                    value={data.q3_leakType?.includes('全屋天花板包覆') ? '' : (data.q3_leakType || '')} 
                                                     onChange={v => setData(prev => ({
                                                         ...prev,
                                                         q3_leakType: v,
@@ -432,7 +432,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                         q3_suspectedDesc: v ? prev.q3_suspectedDesc : ''
                                                     }))} 
                                                     renderDetail={opt => {
-                                                        if (!data.q3_leakType || data.q3_leakType === '全屋天花板包覆' || data.q3_leakType === '全屋天花板包覆（無法檢查）') return null;
+                                                        if (!data.q3_leakType || data.q3_leakType.includes('全屋天花板包覆')) return null;
                                                         if (opt !== data.q3_leakType) return null;
                                                         return (
                                                             <div className="animate-in fade-in slide-in-from-top-4 duration-300 space-y-6 md:space-y-8 mt-6">
@@ -440,8 +440,8 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                                     <p className="dynamic-text-h2 font-black mb-6 leading-normal text-left">發生位置：</p>
                                                                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">{LEAK_LOCATIONS.map(i => <CheckBox key={i} checked={data?.q3_locations?.includes(i) || false} label={i} onClick={() => toggleArr('q3_locations', i)} />)}</div>
                                                                 </div>
-                                                                <div className="space-y-3 text-left"><CheckBox checked={data?.q3_hasOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q3_hasOther: !prev.q3_hasOther, q3_other: prev.q3_hasOther ? '' : prev.q3_other }))} />{data?.q3_hasOther && <SubItemHighlight><DetailInput value={data.q3_other || ''} onChange={v => update('q3_other', v)} placeholder="如窗框、增建處" /></SubItemHighlight>}</div>
-                                                                <div className="space-y-3 text-left"><CheckBox checked={data?.q3_suspected || false} label={data.q3_leakType === '滲漏水' ? "疑似有滲漏水，位置說明：" : (data.q3_leakType === '壁癌' ? "疑似有壁癌，位置說明：" : "疑似有滲漏水、壁癌，位置說明：")} onClick={() => setData(prev => ({ ...prev, q3_suspected: !prev.q3_suspected, q3_suspectedDesc: prev.q3_suspected ? '' : prev.q3_suspectedDesc }))} />{data?.q3_suspected && <SubItemHighlight><DetailInput value={data.q3_suspectedDesc || ''} onChange={v => update('q3_suspectedDesc', v)} placeholder="如：牆面變色、油漆剝落" /></SubItemHighlight>}</div>
+                                                                <div className="space-y-3 text-left"><CheckBox checked={data?.q3_hasOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q3_hasOther: !prev.q3_hasOther, q3_other: prev.q3_hasOther ? '' : prev.q3_other }))} />{data?.q3_hasOther && <SubItemHighlight><DetailInput value={data.q3_other || ''} onChange={v => update('q3_other', v)} placeholder="如：窗框、增建處" /></SubItemHighlight>}</div>
+                                                                <div className="space-y-3 text-left"><CheckBox checked={data?.q3_suspected || false} label={data.q3_leakType === '滲漏水' ? "疑似有滲漏水" : (data.q3_leakType === '壁癌' ? "疑似有壁癌" : "疑似有滲漏水、壁癌")} onClick={() => setData(prev => ({ ...prev, q3_suspected: !prev.q3_suspected, q3_suspectedDesc: prev.q3_suspected ? '' : prev.q3_suspectedDesc }))} />{data?.q3_suspected && <SubItemHighlight><DetailInput value={data.q3_suspectedDesc || ''} onChange={v => update('q3_suspectedDesc', v)} placeholder="說明疑似位置與現況（如：牆面變色、油漆剝落）" /></SubItemHighlight>}</div>
                                                             </div>
                                                         );
                                                     }}

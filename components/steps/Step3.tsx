@@ -34,14 +34,8 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
     };
 
     const getNotesStatus = (): SectionStatus => {
-        const issueKey = type === 'land' ? 'land_q8_special' : 'q17_issue';
-        const descKey = type === 'land' ? 'land_q8_special_desc' : 'q17_desc';
-        if (!data[issueKey]) return 'incomplete';
-        if ((data[issueKey] === '是' || data[issueKey] === '待查證') && !hasText(data[descKey] as string)) return 'incomplete';
-        if (type !== 'land' && type !== 'parking') {
-            if (!data.q17_homicide) return 'incomplete';
-            if ((data.q17_homicide === '是' || data.q17_homicide === '有' || data.q17_homicide === '待查證') && !hasText(data.q17_homicide_desc)) return 'incomplete';
-        }
+        if (!data.q17_issue) return 'incomplete';
+        if ((data.q17_issue === '是' || data.q17_issue === '待查證') && !hasText(data.q17_desc)) return 'incomplete';
         return 'complete';
     };
 
@@ -164,7 +158,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
         // 4. Car Dimensions
         if (!parkingLogic.disableCarSize) {
              if (!data.q10_measureType) return 'incomplete';
-             if (data.q10_measureType !== '無法測量' && data.q10_measureType !== '無法測量也無相關資訊') {
+             if (data.q10_measureType === '實際測量' || data.q10_measureType === '依車位資訊告示牌') {
                  if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
              }
         }
@@ -280,10 +274,10 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                             <div className="mt-4 animate-in fade-in slide-in-from-top-2">
                                                 <SubItemHighlight>
                                                     <p className="font-bold text-xl text-slate-700 mb-3 dark:text-slate-200">
-                                                        {isGroupA ? '設置現況：' : '維護方式：'}
+                                                        維護方式：
                                                     </p>
                                                     <AccordionRadio 
-                                                        options={isGroupA ? ['合法設置', '私人設置'] : ['管委會維護', '全體住戶維護']} 
+                                                        options={['管委會維護', '全體住戶維護']} 
                                                         value={data.q9_solar_maintenance || ''} 
                                                         onChange={v => update('q9_solar_maintenance', v)} 
                                                     />
@@ -384,8 +378,8 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                                 value={data.land_q7_user_desc || ''} 
                                                                 onChange={v => update('land_q7_user_desc', v)} 
                                                                 placeholder={
-                                                                    opt2 === '承租中' ? "如租金／押金、期限等" :
-                                                                    opt2 === '無償借用' ? "如借用對象、約定事項等" :
+                                                                    opt2 === '承租中' ? "如：租金／押金、期限等" :
+                                                                    opt2 === '無償借用' ? "如：借用對象、約定事項等" :
                                                                     opt2 === '被占用' ? "說明現況" :
                                                                     "說明現況"
                                                                 } 
@@ -725,7 +719,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             }
             if (!parkingLogic.disableCarSize) {
                  if (!data.q10_measureType) return 'incomplete';
-                 if (data.q10_measureType !== '無法測量' && data.q10_measureType !== '無法測量也無相關資訊') {
+                 if (data.q10_measureType === '實際測量' || data.q10_measureType === '依車位資訊告示牌') {
                      if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
                  }
             }
@@ -887,7 +881,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">載重</span>
-                                                    <UnitInput unit="噸／kg" value={data.factory_elevator_capacity || ''} onChange={v => update('factory_elevator_capacity', v)} placeholder="輸入載重" />
+                                                    <UnitInput unit="kg" value={data.factory_elevator_capacity || ''} onChange={v => update('factory_elevator_capacity', v)} placeholder="輸入公斤數（如：2000）" />
                                                 </div>
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">車廂尺寸</span>
@@ -895,7 +889,7 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                                 </div>
                                                 <div>
                                                     <span className="font-bold mb-2 block text-slate-700">開門尺寸</span>
-                                                    <UnitInput unit="公分" value={data.factory_elevator_door_dim || ''} onChange={v => update('factory_elevator_door_dim', v)} placeholder="長×寬×高" />
+                                                    <UnitInput unit="公分" value={data.factory_elevator_door_dim || ''} onChange={v => update('factory_elevator_door_dim', v)} placeholder="寬×高" />
                                                 </div>
                                             </div>
                                         </div>
@@ -969,8 +963,8 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                             <p className="dynamic-text-h2 font-black text-slate-700 mb-6">大車進出</p>
                             <AccordionRadio options={FACTORY_TRUCK_OPTS} value={data.factory_truck_access || ''} onChange={v => update('factory_truck_access', v)}   />
                             <div className="mt-4">
-                                <p className="dynamic-text-h2 font-black text-slate-700 mb-4 dark:text-slate-200">迴轉空間／緩衝區</p>
-                                <DetailInput value={data.factory_truck_buffer || ''} onChange={v => update('factory_truck_buffer', v)} placeholder="說明狀況..." />
+                                <p className="dynamic-text-h2 font-black text-slate-700 mb-4 dark:text-slate-200">迴轉空間／緩衝區（選填）</p>
+                                <DetailInput value={data.factory_truck_buffer || ''} onChange={v => update('factory_truck_buffer', v)} placeholder="說明現況" />
                             </div>
                         </QuestionBlock>
                     </div>
@@ -1002,10 +996,10 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                             <div className="mt-4 animate-in fade-in slide-in-from-top-2">
                                                 <SubItemHighlight>
                                                     <p className="font-bold text-xl text-slate-700 mb-3 dark:text-slate-200">
-                                                        {isGroupA ? '設置現況：' : '維護方式：'}
+                                                        維護方式：
                                                     </p>
                                                     <AccordionRadio 
-                                                        options={isGroupA ? ['合法設置', '私人設置'] : ['管委會維護', '全體住戶維護', '使用者自行管理維護']} 
+                                                        options={['管委會維護', '全體住戶維護', '使用者自行管理維護']} 
                                                         value={data.q9_solar_maintenance || ''} 
                                                         onChange={v => update('q9_solar_maintenance', v)} 
                                                     />

@@ -11,6 +11,7 @@ import {
   ParkingContent,
   Footer,
   PreviewBlock,
+  normalizePreviewData,
 } from "./preview/PreviewShared";
 import { getHousePreviewBlocks } from "./preview/HousePreviewPages";
 import { getLandPreviewBlocks } from "./preview/LandPreviewPages";
@@ -105,7 +106,7 @@ const getParkingPreviewBlocks = (
           <PreviewResult checked={data?.q12_hasNote === "否"} label="無" />
           <PreviewResult
             checked={data?.q12_hasNote === "是"}
-            label={data?.q12_note || "有"}
+            label={data?.q12_note?.trim() ? `有：${data.q12_note.trim()}` : "有"}
             isWarning={true}
           />
         </CheckRow>
@@ -180,12 +181,14 @@ const getParkingPreviewBlocks = (
           <PreviewResult checked={data?.q17_issue === "否"} label="無" />
           <PreviewResult
             checked={data?.q17_issue === "是"}
-            label={data?.q17_desc || "有"}
+            label={data?.q17_desc?.trim() ? `有：${data.q17_desc.trim()}` : "有"}
             isWarning={true}
           />
           <PreviewResult
             checked={data?.q17_issue === "待查證"}
-            label={data?.q17_desc ? `待查證：${data.q17_desc}` : "待查證"}
+            label={
+              data?.q17_desc?.trim() ? `待查證：${data.q17_desc.trim()}` : "待查證"
+            }
             isWarning={true}
           />
         </CheckRow>
@@ -289,7 +292,7 @@ const ScaledA4Page: React.FC<ScaledA4PageProps> = ({
 
 export const SurveyPreview = React.memo<SurveyPreviewProps>(
   ({
-    data,
+    data: rawData,
     type,
     exporting,
     previewScale,
@@ -301,6 +304,7 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
     dynamicPageRefs,
     isMobile = false,
   }) => {
+    const data = useMemo(() => normalizePreviewData(rawData), [rawData]);
     const isStandard = useInterface() === "standard";
     const activeMode = "a4";
 
@@ -339,7 +343,7 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
           hasCarMethod &&
           !isOtherPt &&
           !isPlaneType &&
-          data?.q10_mechWeight &&
+          !!data?.q10_mechWeight?.trim() &&
           data?.q10_measureType !== "無法測量也無相關資訊",
         showHeight:
           !isNoParking &&

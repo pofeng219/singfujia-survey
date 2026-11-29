@@ -119,7 +119,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
                     // Dimensions - Updated logic: Require measureType unless Vacant Land; require non-empty L/W/H unless 'Unable' or 'Unable and no info'
                     if (!isVacantLand) {
                         v.require(d.q10_measureType, sMain, `${qInfo}：請選擇汽車車位尺寸測量方式`, startStep);
-                        if (d.q10_measureType && d.q10_measureType !== '無法測量' && d.q10_measureType !== '無法測量也無相關資訊') {
+                        if (d.q10_measureType === '實際測量' || d.q10_measureType === '依車位資訊告示牌') {
                             const dimMissing = !d.q10_dimL?.trim() || !d.q10_dimW?.trim() || !d.q10_dimH?.trim();
                             v.check(dimMissing, sMain, `${qInfo}：請填寫長寬高或選擇無法測量`, startStep);
                         }
@@ -202,14 +202,14 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         }
         // Repair History Validation (Always displayed in Q3, required unconditionally)
         v.require(d.q3_repairHistory, "section-q3", "3. 請選擇是否有修繕紀錄", s2);
-        v.requireIf(d.q3_repairHistory === '有修繕紀錄', d.q3_repairDesc, "section-q3", "3. 請填寫修繕情況說明", s2);
+        v.requireIf(d.q3_repairHistory === '有修繕紀錄', d.q3_repairDesc, "section-q3", "3. 請填寫修繕現況說明", s2);
 
         v.check(!d.q4_hasIssue && !d.q4_ceilingWrapped, "section-q4", "4. 結構瑕疵未填寫", s2);
         if (d.q4_hasIssue === '是' && !d.q4_ceilingWrapped) {
             const q4Empty = (d.q4_items?.length || 0) === 0;
             v.check(q4Empty && !d.q4_hasOther && !d.q4_suspected, "section-q4", "4. 請勾選或填寫結構瑕疵項目", s2);
             v.requireOther(d.q4_hasOther, d.q4_otherDesc, "section-q4", "4. 請填寫結構瑕疵「其他」說明", s2);
-            v.requireOther(d.q4_suspected, d.q4_suspectedDesc, "section-q4", "4. 請填寫結構瑕疵「疑似」說明", s2);
+            v.requireOther(d.q4_suspected, d.q4_suspectedDesc, "section-q4", "4. 請填寫結構瑕疵「現況需待查證」說明", s2);
         }
         
         v.require(d.q5_hasTilt, "section-q4", "4. 傾斜現況未填寫", s2);
@@ -225,7 +225,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
 
         // Added Water Booster Validation
         if (isGroupA) {
-            v.require(d.water_booster, "section-q7", "5. 設置用戶加壓受水設備現況未填寫", s2);
+            v.require(d.water_booster, "section-q7", "5. 加壓受水設備現況未填寫", s2);
             if (d.water_booster === '有設置' || d.water_booster === '有') {
                 v.check((d.water_booster_items?.length || 0) === 0, "section-q7", "5. 請勾選加壓受水設備細項", s2);
             }
@@ -239,13 +239,13 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         }
 
         const s3 = 3;
-        v.require(d.publicFacilities, "section-publicFacilities", "6. 公共設施情況未填寫", s3);
+        v.require(d.publicFacilities, "section-publicFacilities", "6. 公共設施現況未填寫", s3);
         v.requireIf(d.publicFacilities === '無法進入', d.publicFacilitiesReason, "section-publicFacilities", "6. 請填寫無法進入公設之原因", s3);
 
         v.require(d.q8_stairIssue, "section-q8", "7. 梯間／地下室異常未填寫", s3);
         if (d.q8_stairIssue === '是') {
             const stairEmpty = (d.q8_stairItems?.length || 0) === 0;
-            v.check(stairEmpty, "section-q8", "7. 請勾選或填寫異常情況", s3);
+            v.check(stairEmpty, "section-q8", "7. 請勾選或填寫異常現況", s3);
             v.requireIf(d.q8_stairItems?.includes('其他未列項目') || false, d.q8_stairOther, "section-q8", "7. 請填寫梯間／地下室「其他」說明", s3);
         }
 
@@ -255,7 +255,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
             v.requireOther(d.q9_hasOther, d.q9_otherDesc, "section-q9", "8. 請填寫「其他」設施說明", s3);
             // Solar PV Maintenance Validation (Group B only if selected in list)
             if (d.q9_items?.includes("太陽能光電發電設備")) {
-                v.require(d.q9_solar_maintenance, "section-q9", `8. 請選擇太陽能光電發電設備${isGroupA ? '設置現況' : '維護方式'}`, s3);
+                v.require(d.q9_solar_maintenance, "section-q9", "8. 請選擇太陽能光電發電設備維護方式", s3);
             }
             // Water Booster Maintenance Validation (Group B)
             if (d.q9_items?.includes("加壓受水設備")) {
@@ -300,7 +300,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         const s2 = 2;
         v.require(d.land_q1_elec, "section-land-q1", "1. 電力供應未填寫", s2);
         if (d.land_q1_elec === '是') {
-             v.require(d.land_q1_elec_detail, "section-land-q1", "1. 請選擇電力詳細情況", s2);
+             v.require(d.land_q1_elec_detail, "section-land-q1", "1. 請選擇電力詳細現況", s2);
              v.requireIf(d.land_q1_elec_detail === '其他未列項目', d.land_q1_elec_detail_other, "section-land-q1", "1. 請填寫電力「其他」說明", s2);
         }
         v.requireIf(d.land_q1_elec === '其他未列項目', d.land_q1_elec_other, "section-land-q1", "1. 請填寫電力「其他」說明", s2);
@@ -310,14 +310,14 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
              const hasWaterCat = (Array.isArray(d.land_q1_water_cat) && d.land_q1_water_cat.length > 0) || (!Array.isArray(d.land_q1_water_cat) && !!d.land_q1_water_cat);
              v.check(!hasWaterCat, "section-land-q1", "1. 請選擇水源類別", s2);
              if (Array.isArray(d.land_q1_water_cat) ? d.land_q1_water_cat.includes('自來水') : d.land_q1_water_cat === '自來水') {
-                 v.require(d.land_q1_water_tap_detail, "section-land-q1", "1. 請選擇自來水詳細情況", s2);
+                 v.require(d.land_q1_water_tap_detail, "section-land-q1", "1. 請選擇自來水詳細現況", s2);
                  v.requireIf(d.land_q1_water_tap_detail === '其他未列項目', d.land_q1_water_tap_other, "section-land-q1", "1. 請填寫自來水「其他」說明", s2);
              }
              if (Array.isArray(d.land_q1_water_cat) ? d.land_q1_water_cat.includes('地下水') : d.land_q1_water_cat === '地下水') {
-                 v.require(d.land_q1_water_ground_detail, "section-land-q1", "1. 請選擇地下水詳細情況", s2);
+                 v.require(d.land_q1_water_ground_detail, "section-land-q1", "1. 請選擇地下水詳細現況", s2);
              }
              if (Array.isArray(d.land_q1_water_cat) ? d.land_q1_water_cat.includes('水利溝渠') : d.land_q1_water_cat === '水利溝渠') {
-                 v.require(d.land_q1_water_irr_detail, "section-land-q1", "1. 請選擇水利溝渠詳細情況", s2);
+                 v.require(d.land_q1_water_irr_detail, "section-land-q1", "1. 請選擇水利溝渠詳細現況", s2);
              }
         }
         v.requireIf(d.land_q1_water === '其他未列項目', d.land_q1_water_other, "section-land-q1", "1. 請填寫水源「其他」說明", s2);
@@ -446,7 +446,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
 
         // Soil becomes Q9
         v.require(d.soil_q1_status, "section-soil", "9. 土壤污染與地下掩埋物現況未填寫", s4);
-        v.requireIf(d.soil_q1_status === '有' || d.soil_q1_status === '待查證', d.soil_q1_desc, "section-soil", "9. 請填寫土壤／地下物說明", s4);
+        v.requireIf(d.soil_q1_status === '有' || d.soil_q1_status === '待查證', d.soil_q1_desc, "section-soil", "9. 請填寫土壤污染與地下掩埋物說明", s4);
 
         // Env becomes Q10
         validateEnvSection(10, s4);
@@ -497,7 +497,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
             const q4Empty = (d.q4_items?.length || 0) === 0;
             v.check(q4Empty && !d.q4_hasOther && !d.q4_suspected, "section-q4", "4. 請勾選或填寫結構瑕疵項目", s2);
             v.requireOther(d.q4_hasOther, d.q4_otherDesc, "section-q4", "4. 請填寫結構瑕疵「其他」說明", s2);
-            v.requireOther(d.q4_suspected, d.q4_suspectedDesc, "section-q4", "4. 請填寫結構瑕疵「疑似」說明", s2);
+            v.requireOther(d.q4_suspected, d.q4_suspectedDesc, "section-q4", "4. 請填寫結構瑕疵「現況需待查證」說明", s2);
         }
         
         v.require(d.q5_hasTilt, "section-q4", "4. 傾斜現況未填寫", s2);
@@ -521,7 +521,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         v.requireIf(d.factory_fire_safety?.includes('其他未列項目') || false, d.factory_fire_safety_other, "section-factory-struct", "5. 請填寫消防設施「其他」說明", s3);
         
         // Factory Utilities
-        v.require(d.land_q1_elec, "section-factory-q6", "6. 電、水與其他設施現況未填寫（電力）", s3);
+        v.require(d.land_q1_elec, "section-factory-q6", "6. 供電類型未填寫", s3);
         if (d.land_q1_elec?.includes('一般用電') || d.land_q1_elec?.includes('動力用電')) {
             v.require(d.land_q1_elec_meter, "section-factory-q6", "6. 請選擇電錶型態", s3);
             v.requireIf(d.land_q1_elec.includes('動力用電'), d.land_q1_elec_voltage, "section-factory-q6", "6. 請選擇電壓規格", s3);
@@ -530,16 +530,16 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         }
         v.requireIf(d.land_q1_elec === '其他未列項目', d.land_q1_elec_other, "section-factory-q6", "6. 請填寫供電類型「其他」說明", s3);
 
-        v.require(d.land_q1_water, "section-factory-q6", "6. 電、水與其他設施現況未填寫（水源）", s3);
+        v.require(d.land_q1_water, "section-factory-q6", "6. 水源供應現況未填寫", s3);
         if (d.land_q1_water === '是') {
             const hasWaterCat = (Array.isArray(d.land_q1_water_cat) && d.land_q1_water_cat.length > 0) || (!Array.isArray(d.land_q1_water_cat) && !!d.land_q1_water_cat);
             v.check(!hasWaterCat, "section-factory-q6", "6. 請選擇水源類別", s3);
             if (Array.isArray(d.land_q1_water_cat) ? d.land_q1_water_cat.includes('自來水') : d.land_q1_water_cat === '自來水') {
-                v.require(d.land_q1_water_tap_detail, "section-factory-q6", "6. 請選擇自來水詳細情況", s3);
+                v.require(d.land_q1_water_tap_detail, "section-factory-q6", "6. 請選擇自來水詳細現況", s3);
                 v.requireIf(d.land_q1_water_tap_detail === '其他未列項目', d.land_q1_water_tap_other, "section-factory-q6", "6. 請填寫自來水「其他」說明", s3);
             }
             if (Array.isArray(d.land_q1_water_cat) ? d.land_q1_water_cat.includes('地下水') : d.land_q1_water_cat === '地下水') {
-                v.require(d.land_q1_water_ground_detail, "section-factory-q6", "6. 請選擇地下水詳細情況", s3);
+                v.require(d.land_q1_water_ground_detail, "section-factory-q6", "6. 請選擇地下水詳細現況", s3);
             }
         }
         v.requireIf(d.land_q1_water === '其他未列項目', d.land_q1_water_other, "section-factory-q6", "6. 請填寫水源「其他」說明", s3);
@@ -548,7 +548,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         // Added Solar & Water Booster Validation for Factory (Group A only)
         if (isGroupA) {
             v.require(d.house_solar_status, "section-factory-q6", "6. 太陽能光電發電設備現況未填寫", s3);
-            v.require(d.water_booster, "section-factory-q6", "6. 用戶加壓受水設備現況未填寫", s3);
+            v.require(d.water_booster, "section-factory-q6", "6. 加壓受水設備現況未填寫", s3);
             if (d.water_booster === '有設置' || d.water_booster === '有') {
                 v.check((d.water_booster_items?.length || 0) === 0, "section-factory-q6", "6. 請勾選加壓受水設備細項", s3);
             }
@@ -588,8 +588,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
             v.requireOther(d.q9_hasOther, d.q9_otherDesc, "section-factory-q10", "10. 請填寫「其他」設施說明", s3);
             // Solar PV Maintenance Validation
             if (d.q9_items?.includes("太陽能光電發電設備")) {
-                const label = ['獨棟自建廠房', '倉儲物流廠房'].includes(d.propertyType) ? "設置現況" : "維護方式";
-                v.require(d.q9_solar_maintenance, "section-factory-q10", `10. 請選擇太陽能光電發電設備${label}`, s3);
+                v.require(d.q9_solar_maintenance, "section-factory-q10", "10. 請選擇太陽能光電發電設備維護方式", s3);
             }
             if (d.q9_items?.includes("加壓受水設備")) {
                 v.check((d.q9_water_booster_items?.length || 0) === 0, "section-factory-q10", "10. 請勾選加壓受水設備細項", s3);
@@ -652,7 +651,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         // Soil - Validate if NOT hidden
         if (!hideSoil) {
              v.require(d.soil_q1_status, "section-soil", `${soilNum}. 土壤污染與地下掩埋物現況未填寫`, s4);
-             v.requireIf(d.soil_q1_status === '有' || d.soil_q1_status === '待查證', d.soil_q1_desc, "section-soil", `${soilNum}. 請填寫土壤污染／地下掩埋物說明`, s4);
+             v.requireIf(d.soil_q1_status === '有' || d.soil_q1_status === '待查證', d.soil_q1_desc, "section-soil", `${soilNum}. 請填寫土壤污染與地下掩埋物說明`, s4);
         }
 
         validateEnvSection(envNum, s4);

@@ -14,13 +14,11 @@ export const SYSTEM_LAST_UPDATED =
         : `系統於 ${new Date().getFullYear() - 1911} 年 ${String(new Date().getMonth() + 1).padStart(2, '0')} 月 ${String(new Date().getDate()).padStart(2, '0')} 日更新`;
 
 export const createInitialState = (): SurveyData => ({
-    caseName: '', authNumber: '', storeName: '', agentName: '', address: '', 
+    caseName: '', storeName: '', agentName: '', address: '', 
     fillDate: getCurrentDate(), version: '1150101版',
     access: '', accessType: [], accessOther: '', 
     
     propertyType: '', propertyTypeOther: '',
-
-    land_addr_section: '', land_addr_subSection: '', land_addr_number: '',
 
     q1_hasExt: '', q1_items: [], q1_basementPartition: false, q1_hasOther: false, q1_other: '',         
     q2_hasOccupancy: '', q2_desc: '', q2_other_occupancy: '', q2_other_occupancy_desc: '',
@@ -35,15 +33,14 @@ export const createInitialState = (): SurveyData => ({
     q7_hasIssue: '', q7_gasType: '', q7_items: [], q7_hasOther: false, q7_otherDesc: '',
     
     house_solar_status: '', // New
-    water_booster: '', water_booster_desc: '', water_booster_items: [], // New
+    water_booster: '', water_booster_items: [], // New
 
-    q8_stairIssue: '', q8_stairItems: [], q8_stairOther: '', q8_stairDesc: '',
-    q9_hasIssue: '', q9_items: [], q9_hasOther: false, q9_otherDesc: '', q9_solar_maintenance: '', q9_water_booster_maintenance: '', q9_water_booster_opt: '', q9_water_booster_items: [],
+    q8_stairIssue: '', q8_stairItems: [], q8_stairOther: '',
+    q9_hasIssue: '', q9_items: [], q9_hasOther: false, q9_otherDesc: '', q9_solar_maintenance: '', q9_water_booster_maintenance: '', q9_water_booster_items: [],
     publicFacilities: '', publicFacilitiesReason: '',
     
 
     q10_noParking: false, q10_parkTypes: [], q10_rampMechLoc: '', q10_liftMechLoc: '', q10_hasParkTypeOther: false, q10_parkTypeOther: '',
-    q10_ownership: '',
     q10_parkingNumberType: '', q10_parkingNumberVal: '',
     q10_carUsage: [], q10_carLotteryMonth: '', q10_hasCarUsageOther: false, q10_carUsageOther: '',
     q10_motoUsage: [], q10_hasMotoUsageOther: false, q10_motoUsageOther: '',
@@ -54,12 +51,10 @@ export const createInitialState = (): SurveyData => ({
     q10_charging: '', q10_chargingOther: '',
     q11_hasIssue: '', q11_items: [], q11_hasOther: false, q11_other: '',
     q12_hasNote: '', q12_note: '',
-    isNotFirstFloor: false,
     q14_access: '', q14_ownership: '', q14_protection: '', q14_protectionDesc: '', q14_abnormalDesc: '', 
     q14_section: '', q14_subSection: '', q14_number: '',
     q14_roadMaterial: '', q14_roadMaterialOther: '', q14_roadWidth: '', q14_buildingLine: '', q14_buildingLineOther: '', q14_ditch: '', q14_ditchOther: '',
     
-    q15_occupy: '', q15_section: '', q15_subSection: '', q15_number: '',
     q16_noFacilities: false, q16_items: [], q16_hasOther: false, q16_other: '',
     q16_2_noFacilities: false, q16_2_items: [], q16_2_hasOther: false, q16_2_other: '',
     q17_issue: '', q17_desc: '', q17_homicide: '', q17_homicide_desc: '',
@@ -69,25 +64,11 @@ export const createInitialState = (): SurveyData => ({
     factory_height: '', factory_width: '', factory_depth: '', factory_floor_height: '',
     factory_floor_condition: [], factory_floor_condition_other: '',
     factory_fire_safety: [], factory_fire_safety_other: '', factory_fire_inspection: '',
-    factory_elevator: '', factory_elevator_status: '', factory_elevator_working: false, factory_elevator_separate: false, factory_elevator_capacity: '', factory_elevator_dim: '', factory_elevator_door_dim: '',
-    factory_crane: '', factory_crane_desc: '', factory_crane_status: '', factory_crane_working: false, factory_crane_tonnage: '', factory_crane_quantity: '',
+    factory_elevator: '', factory_elevator_status: '', factory_elevator_capacity: '', factory_elevator_dim: '', factory_elevator_door_dim: '',
+    factory_crane: '', factory_crane_desc: '', factory_crane_status: '', factory_crane_tonnage: '', factory_crane_quantity: '',
     factory_waste: '', factory_waste_has_detail: '', factory_waste_desc: '',
     factory_loading_dock: '', factory_truck_access: '', factory_truck_buffer: '',
     factory_parking_desc: '',
-    factory_parking_lane_section: '', factory_parking_lane_subSection: '', factory_parking_lane_number: '',
-
-    land_road_smooth: '', land_road_desc: '',
-    land_road_ownership: '', land_road_material: '', land_road_material_other: '',
-    land_has_ditch: '', land_has_ditch_other: '',
-    land_has_height_diff: '', land_has_height_diff_other: '',
-    land_boundary_encroached: '', land_boundary_encroached_desc: '',
-    land_boundary_encroaching: '', land_boundary_encroaching_desc: '',
-    land_q1_hasBuilding: '', land_q1_items: [], land_q1_unregistered_hasOccupant: false,
-    land_q1_religious_details: [], land_q1_harvestMonth: '', land_q1_cropsDesc: '', 
-    land_q1_hasOther: false, land_q1_other: '',
-    land_infra_electricity: '', land_infra_electricity_items: [], land_infra_electricity_other: '',
-    land_infra_water: '', land_infra_water_items: [], land_infra_water_other: '',
-    land_infra_other_status: '', land_infra_other_facility_desc: '', 
 
     land_q1_elec: '', land_q1_elec_detail: '', land_q1_elec_detail_other: '', land_q1_elec_other: '', 
     land_q1_elec_meter: '', land_q1_elec_voltage: '', land_q1_elec_capacity: '', land_q1_elec_capacity_other: '',
@@ -105,8 +86,8 @@ export const createInitialState = (): SurveyData => ({
     land_q5_encroached: '', land_q5_encroached_desc: '', land_q5_encroaching: '', land_q5_encroaching_desc: '',
     land_q6_limit: '', land_q6_limit_desc: '',
     land_q7_user: '', land_q7_user_detail: '', land_q7_user_desc: '',
-    land_q7_crops: '', land_q7_crops_month: '', land_q7_crops_type: [], land_q7_crops_detail: '', land_q7_crops_detail_other: '', land_q7_crops_econ_detail: '', land_q7_crops_econ_detail_other: '', land_q7_crops_land_detail: '', land_q7_crops_land_detail_other: '', land_q7_crops_other: '',
-    land_q7_build: '', land_q7_build_type: [], land_q7_build_reg_ownership: '', land_q7_build_unreg_ownership: '', land_q7_build_reg_detail: '', land_q7_build_unreg_detail: '', land_q7_build_rel_detail: [], land_q7_build_other: '', land_q7_solar: '',
+    land_q7_crops: '', land_q7_crops_type: [], land_q7_crops_detail: '', land_q7_crops_detail_other: '', land_q7_crops_econ_detail: '', land_q7_crops_econ_detail_other: '', land_q7_crops_land_detail: '', land_q7_crops_land_detail_other: '', land_q7_crops_other: '',
+    land_q7_build: '', land_q7_build_type: [], land_q7_build_reg_ownership: '', land_q7_build_unreg_ownership: '', land_q7_build_reg_detail: '', land_q7_build_unreg_detail: '', land_q7_build_other: '', land_q7_solar: '',
     
     land_water_booster: '', land_water_booster_items: [],
     land_q7_facilities: '', land_q7_facilities_items: [], land_q7_facilities_other: '',

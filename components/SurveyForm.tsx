@@ -57,15 +57,19 @@ interface SurveyFormProps {
     toggleTheme: () => void;
 }
 
-// Helper to check for real changes, ignoring date
+// Helper to check for real changes, ignoring date and deprecated/unknown legacy keys
 const isDataDirty = (current: SurveyData, initial: SurveyData): boolean => {
     try {
-        const c = { ...current };
-        const i = { ...initial };
-        // Ignore date differences
-        delete (c as any).fillDate;
-        delete (i as any).fillDate;
-        return JSON.stringify(c) !== JSON.stringify(i);
+        const activeKeys = Object.keys(INITIAL_STATE) as (keyof SurveyData)[];
+        for (const key of activeKeys) {
+            if (key === 'fillDate') continue;
+            const curVal = key in current ? current[key] : INITIAL_STATE[key];
+            const initVal = key in initial ? initial[key] : INITIAL_STATE[key];
+            if (JSON.stringify(curVal) !== JSON.stringify(initVal)) {
+                return true;
+            }
+        }
+        return false;
     } catch (e) {
         return false;
     }
@@ -1207,7 +1211,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 <div className="w-[2px] h-10 bg-slate-100 dark:bg-slate-800"></div>
                 <button onClick={() => setMobileTab('preview')} className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'preview' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}>
                     <Eye className={`w-6 h-6 mb-1 ${mobileTab === 'preview' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'preview' ? 2.5 : 2} />
-                    <span className="text-lg font-black">預覽/匯出</span>
+                    <span className="text-lg font-black">預覽／匯出</span>
                 </button>
             </div>
 

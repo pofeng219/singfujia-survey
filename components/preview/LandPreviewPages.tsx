@@ -267,7 +267,11 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
             <span className="font-bold mr-2">其他設施現況</span>
             <PreviewResult
               checked={data?.land_q1_other_new === "是"}
-              label={data.land_q1_other_desc || "有"}
+              label={
+                data.land_q1_other_desc?.trim()
+                  ? `有：${data.land_q1_other_desc.trim()}`
+                  : "有"
+              }
               isWarning={true}
             />
             <PreviewResult checked={data?.land_q1_other_new === "否"} label="無" />
@@ -457,12 +461,16 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
       id: "land-q9",
       node: (
         <>
-          <SectionHeader title="9. 土壤與地下埋設物現況" />
+          <SectionHeader title="9. 土壤與地下掩埋物現況" />
           <CheckRow checked={data?.soil_q1_status === "無"}>
             <span className="font-bold mr-2">土壤污染與地下掩埋物現況</span>
             <PreviewResult
               checked={data?.soil_q1_status === "有"}
-              label={data.soil_q1_desc ? `有（${data.soil_q1_desc}）` : "有"}
+              label={
+                data.soil_q1_desc?.trim()
+                  ? `有（${data.soil_q1_desc.trim()}）`
+                  : "有"
+              }
               isWarning={true}
             />
             <PreviewResult checked={data?.soil_q1_status === "無"} label="無" />
@@ -471,7 +479,7 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
                 data?.soil_q1_status === "不確定" ||
                 data?.soil_q1_status === "待查證"
               }
-              label={`待查證${data?.soil_q1_desc ? `（${data.soil_q1_desc}）` : ""}`}
+              label={`待查證${data?.soil_q1_desc?.trim() ? `（${data.soil_q1_desc.trim()}）` : ""}`}
               isWarning={true}
             />
           </CheckRow>

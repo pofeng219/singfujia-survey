@@ -16,7 +16,6 @@ export interface EnvCategory {
 
 export interface SurveyData {
     caseName: string;
-    authNumber: string;
     storeName: string;
     agentName: string;
     address: string;
@@ -29,11 +28,6 @@ export interface SurveyData {
     // New Field: Property Type (for Factory)
     propertyType: string;
     propertyTypeOther: string;
-    
-    // Land Address Specific (New for Phase 1)
-    land_addr_section: string;
-    land_addr_subSection: string;
-    land_addr_number: string;
 
     // House Specific
     q1_hasExt: string;
@@ -82,13 +76,11 @@ export interface SurveyData {
 
     // New: Water Booster Field (Legacy/Group A)
     water_booster: string;
-    water_booster_desc: string;
     water_booster_items: string[]; // New: Detailed items for Group A
 
     q8_stairIssue: string;
     q8_stairItems: string[]; // New: Detailed stair issues
     q8_stairOther: string; // New: Other stair issue
-    q8_stairDesc: string; // Legacy/Fallback
     
     q9_hasIssue: string;
     q9_items: string[];
@@ -96,7 +88,6 @@ export interface SurveyData {
     q9_otherDesc: string;
     q9_solar_maintenance: string; // New: Solar PV maintenance type (Group B / Original logic)
     q9_water_booster_maintenance: string; // New: Water booster maintenance type
-    q9_water_booster_opt: string; // Legacy: Water booster sub-option for Facilities section (Group B)
     q9_water_booster_items: string[]; // New: Multiple selection for Group B
 
     publicFacilities: string;
@@ -109,7 +100,6 @@ export interface SurveyData {
     q10_liftMechLoc: string;
     q10_hasParkTypeOther: boolean;
     q10_parkTypeOther: string;
-    q10_ownership: string; // New: Ownership type (Independent/Common)
     q10_parkingNumberType: string;
     q10_parkingNumberVal: string;
     q10_carUsage: string[];
@@ -143,7 +133,6 @@ export interface SurveyData {
     q12_note: string;
     
     // House Final
-    isNotFirstFloor: boolean;
     q14_access: string;
     q14_ownership: string; // New
     q14_protection: string; // New
@@ -161,10 +150,6 @@ export interface SurveyData {
     q14_ditchOther: string;
     q14_protectionDesc: string; // New: Protection description
 
-    q15_occupy: string;
-    q15_section: string;
-    q15_subSection: string;
-    q15_number: string;
     q16_noFacilities: boolean;
     q16_items: string[];
     q16_hasOther: boolean;
@@ -194,8 +179,6 @@ export interface SurveyData {
     
     factory_elevator: string; // 貨梯
     factory_elevator_status: string; // New: Status string (Working/Broken/Off)
-    factory_elevator_working: boolean; // Legacy: Working status (Keep for compatibility)
-    factory_elevator_separate: boolean; // New: 客貨梯分離
     factory_elevator_capacity: string;
     factory_elevator_dim: string;
     factory_elevator_door_dim: string;
@@ -203,7 +186,6 @@ export interface SurveyData {
     factory_crane: string; // 天車
     factory_crane_desc: string; // New: 天車說明 (如：天車噸數)
     factory_crane_status: string; // New: Status string (Working/Broken/Off)
-    factory_crane_working: boolean; // Legacy: Working status
     factory_crane_tonnage: string;
     factory_crane_quantity: string;
     
@@ -216,41 +198,6 @@ export interface SurveyData {
     factory_truck_buffer: string; // New: 迴轉空間／緩衝區
 
     factory_parking_desc: string; // New: Factory simple parking description
-    // Factory Parking Lane Land Number
-    factory_parking_lane_section: string;
-    factory_parking_lane_subSection: string;
-    factory_parking_lane_number: string;
-
-    // Land Specific (Legacy - Kept for compatibility)
-    land_road_smooth: string;
-    land_road_desc: string;
-    land_road_ownership: string;
-    land_road_material: string;
-    land_road_material_other: string;
-    land_has_ditch: string;
-    land_has_ditch_other: string;
-    land_has_height_diff: string;
-    land_has_height_diff_other: string;
-    land_boundary_encroached: string;
-    land_boundary_encroached_desc: string;
-    land_boundary_encroaching: string;
-    land_boundary_encroaching_desc: string;
-    land_q1_hasBuilding: string;
-    land_q1_items: string[];
-    land_q1_unregistered_hasOccupant: boolean;
-    land_q1_religious_details: string[];
-    land_q1_harvestMonth: string;
-    land_q1_cropsDesc: string; 
-    land_q1_hasOther: boolean;
-    land_q1_other: string;
-    land_infra_electricity: string;
-    land_infra_electricity_items: string[];
-    land_infra_electricity_other: string;
-    land_infra_water: string;
-    land_infra_water_items: string[];
-    land_infra_water_other: string;
-    land_infra_other_status: string;
-    land_infra_other_facility_desc: string;
 
     // Land Category - NEW GRANULAR FIELDS (v2)
     land_q1_elec: string; 
@@ -318,7 +265,6 @@ export interface SurveyData {
     land_q7_user_desc: string;
 
     land_q7_crops: string;
-    land_q7_crops_month: string;
     land_q7_crops_type: string[];
     land_q7_crops_detail: string;
     land_q7_crops_detail_other: string;
@@ -334,7 +280,6 @@ export interface SurveyData {
     land_q7_build_unreg_ownership: string;
     land_q7_build_reg_detail: string;
     land_q7_build_unreg_detail: string;
-    land_q7_build_rel_detail: string[];
     land_q7_build_other: string;
     land_q7_solar: string; // New: Solar PV status
 

@@ -1,14 +1,13 @@
-import React from "react";
 import { SurveyData } from "../../types";
 import { GROUP_A_TYPES } from "../../constants";
 import {
-  formatAccessLandAddress,
   formatMeters,
   formatCentimeters,
   PreviewResult,
   CheckRow,
   SectionHeader,
   ParkingContent,
+  LandAccessPreviewBuildingStyle,
   LandDisputeBlock,
   LandExproBlock,
   PreviewBlock,
@@ -39,9 +38,9 @@ export const getFactoryPreviewBlocks = (
     const status = data.factory_elevator_status || "";
     let s = `${data.factory_elevator}${status ? `（${status}）` : ""}`;
     const parts = [];
-    if (data.factory_elevator_capacity) {
+    if (data.factory_elevator_capacity?.trim()) {
       const cap = data.factory_elevator_capacity.trim();
-      const capText = /(噸|kg|公斤|t)$/i.test(cap) ? cap : `${cap}噸／kg`;
+      const capText = /(噸|kg|公斤|t)$/i.test(cap) ? cap : `${cap}kg`;
       parts.push(`載重：${capText}`);
     }
     if (data.factory_elevator_dim?.trim())
@@ -125,10 +124,10 @@ export const getFactoryPreviewBlocks = (
 
   const hasFactorySpec =
     !!data.factory_spec_unknown ||
-    !!data.factory_height ||
-    !!data.factory_width ||
-    !!data.factory_depth ||
-    !!data.factory_floor_height ||
+    !!data.factory_height?.trim() ||
+    !!data.factory_width?.trim() ||
+    !!data.factory_depth?.trim() ||
+    !!data.factory_floor_height?.trim() ||
     (Array.isArray(data.factory_floor_condition)
       ? data.factory_floor_condition.length > 0
       : !!data.factory_floor_condition) ||
@@ -173,13 +172,13 @@ export const getFactoryPreviewBlocks = (
       data.propertyType,
     );
   const hasFactoryParkingInfo = isFactoryCustomParking
-    ? !!data?.factory_parking_desc
+    ? !!data?.factory_parking_desc?.trim()
     : !!data?.q10_noParking ||
       (data?.q10_parkTypes && data.q10_parkTypes.length > 0) ||
       !!data?.q10_hasParkTypeOther;
 
   const blocks: PreviewBlock[] = [
-    ...getBuildingCoreBlocks(data, true),
+    ...getBuildingCoreBlocks(data),
     {
       id: "factory-q5",
       node: (
@@ -395,7 +394,11 @@ export const getFactoryPreviewBlocks = (
               <span className="font-bold mr-2 shrink-0">其他設施現況</span>
               <PreviewResult
                 checked={data?.land_q1_other_new === "是"}
-                label={data.land_q1_other_desc || "有"}
+                label={
+                  data.land_q1_other_desc?.trim()
+                    ? `有：${data.land_q1_other_desc.trim()}`
+                    : "有"
+                }
                 isWarning={true}
               />
               <PreviewResult
@@ -463,12 +466,12 @@ export const getFactoryPreviewBlocks = (
               forceSafe={true}
             />
           </CheckRow>
-          {!!data.factory_truck_buffer && (
+          {!!data.factory_truck_buffer?.trim() && (
             <CheckRow checked={true}>
               <span className="font-bold mr-2">迴轉空間／緩衝區</span>
               <PreviewResult
                 checked={true}
-                label={data.factory_truck_buffer}
+                label={data.factory_truck_buffer.trim()}
                 forceSafe={true}
               />
             </CheckRow>
@@ -533,7 +536,11 @@ export const getFactoryPreviewBlocks = (
                 />
                 <PreviewResult
                   checked={data?.q12_hasNote === "是"}
-                  label={data?.q12_note || "有"}
+                  label={
+                    data?.q12_note?.trim()
+                      ? `有：${data.q12_note.trim()}`
+                      : "有"
+                  }
                   isWarning={true}
                 />
               </CheckRow>
@@ -554,7 +561,7 @@ export const getFactoryPreviewBlocks = (
           <span className="font-bold mr-2">須注意設施</span>
           <PreviewResult checked={data?.q9_hasIssue === "否"} label="無" />
           <PreviewResult
-            checked={data?.q9_hasIssue === "是" || !!data?.q9_hasOther}
+            checked={data?.q9_hasIssue === "是"}
             label={labels.q9() || "有"}
             isWarning={true}
           />
@@ -563,141 +570,10 @@ export const getFactoryPreviewBlocks = (
     ),
   });
 
-  const factoryAccess = data.land_q2_access;
-  const factoryIsNormal =
-    factoryAccess === "通行順暢" || !!factoryAccess?.includes("順暢");
-  const factoryIsAbnormal =
-    factoryAccess === "通行受限" || !!factoryAccess?.includes("受限");
-  const factoryIsLandlocked =
-    factoryAccess === "袋地" || !!factoryAccess?.includes("袋地");
-  const factoryIsPrivateRoad =
-    data.land_q2_owner === "私人" || data.land_q2_owner === "私有";
-  const hasFactoryRoadWarning =
-    ["未核定", "申請中", "須申請", "其他未列項目"].includes(
-      data.land_q2_buildingLine || "",
-    ) || data.land_q2_ditch === "無排水系統";
-
+  const accessTitle = `${++idx}. 廠房進出通行與臨路現況`;
   blocks.push({
     id: "factory-q11",
-    node: (
-      <>
-        <SectionHeader title={`${++idx}. 廠房進出通行與臨路現況`} />
-        <CheckRow checked={factoryIsNormal && !factoryIsPrivateRoad}>
-          <span className="font-bold mr-2">進出通行現況</span>
-          <PreviewResult
-            checked={factoryIsNormal}
-            label={`通行順暢${data.land_q2_owner || data.land_q2_protection || data.land_q2_protectionDesc ? ` [${data.land_q2_owner || ""}${data.land_q2_protection ? "／" + data.land_q2_protection : ""}${data.land_q2_protectionDesc ? `（${data.land_q2_protectionDesc}）` : ""}]` : ""}${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number) ? ` ${formatAccessLandAddress(data.land_q2_access_section, data.land_q2_access_subSection, data.land_q2_access_number)}` : ""}`}
-            isWarning={factoryIsPrivateRoad}
-            forceSafe={!factoryIsPrivateRoad}
-          />
-          <PreviewResult
-            checked={factoryIsAbnormal}
-            label={
-              data.land_q2_access_desc
-                ? `通行受限（如狹窄、有障礙物）：${data.land_q2_access_desc}`
-                : "通行受限（如狹窄、有障礙物）"
-            }
-            isWarning={true}
-          />
-          <PreviewResult
-            checked={factoryIsLandlocked}
-            label={
-              data.land_q2_access_desc
-                ? `袋地（無合法出入口）：${data.land_q2_access_desc}`
-                : "袋地（無合法出入口）"
-            }
-            isWarning={true}
-          />
-          <PreviewResult
-            checked={factoryAccess === "其他未列項目"}
-            label={
-              data.land_q2_access_desc
-                ? `其他未列項目：${data.land_q2_access_desc}`
-                : "其他未列項目"
-            }
-            isWarning={true}
-          />
-        </CheckRow>
-        {(factoryIsNormal ||
-          factoryIsAbnormal ||
-          factoryAccess === "其他未列項目") &&
-          (data.land_q2_material ||
-            data.land_q2_roadWidth ||
-            data.land_q2_buildingLine ||
-            data.land_q2_ditch) && (
-            <CheckRow checked={!hasFactoryRoadWarning}>
-              {(() => {
-                const items = [];
-                if (data.land_q2_material) {
-                  items.push(
-                    <PreviewResult
-                      checked={true}
-                      label="路面材質"
-                      suffix={
-                        data.land_q2_material === "其他" ||
-                        data.land_q2_material === "其他未列項目"
-                          ? `：${data.land_q2_material_other ? `其他未列項目：${data.land_q2_material_other}` : "其他未列項目"}`
-                          : `：${data.land_q2_material}`
-                      }
-                      forceSafe={true}
-                    />,
-                  );
-                }
-                if (data.land_q2_roadWidth?.trim()) {
-                  items.push(
-                    <span className="font-bold border-l-0">
-                      路寬：{formatMeters(data.land_q2_roadWidth)}
-                    </span>,
-                  );
-                }
-                if (data.land_q2_buildingLine) {
-                  const buildingLineLabel =
-                    data.land_q2_buildingLine === "其他未列項目"
-                      ? data.land_q2_buildingLine_other
-                        ? `其他未列項目：${data.land_q2_buildingLine_other}`
-                        : "其他未列項目"
-                      : data.land_q2_buildingLine;
-                  const isBLWarning =
-                    ["未核定", "申請中", "須申請"].includes(
-                      data.land_q2_buildingLine,
-                    ) || data.land_q2_buildingLine === "其他未列項目";
-                  items.push(
-                    <PreviewResult
-                      checked={true}
-                      label={`建築線：${buildingLineLabel}`}
-                      isWarning={isBLWarning}
-                      forceSafe={!isBLWarning}
-                    />,
-                  );
-                }
-                if (data.land_q2_ditch) {
-                  const isDitchWarning = data.land_q2_ditch === "無排水系統";
-                  items.push(
-                    <PreviewResult
-                      checked={true}
-                      label="排水溝"
-                      suffix={
-                        data.land_q2_ditch === "其他" ||
-                        data.land_q2_ditch === "其他未列項目"
-                          ? `：${data.land_q2_ditch_other ? `其他未列項目：${data.land_q2_ditch_other}` : "其他未列項目"}`
-                          : `：${data.land_q2_ditch}`
-                      }
-                      isWarning={isDitchWarning}
-                      forceSafe={!isDitchWarning}
-                    />,
-                  );
-                }
-                return items.map((item, index) => (
-                  <React.Fragment key={index}>
-                    {item}
-                    {index < items.length - 1 && <span className="mx-2">／</span>}
-                  </React.Fragment>
-                ));
-              })()}
-            </CheckRow>
-          )}
-      </>
-    ),
+    node: <LandAccessPreviewBuildingStyle data={data} title={accessTitle} />,
   });
 
   if (!hideLandDetails) {
@@ -714,7 +590,7 @@ export const getFactoryPreviewBlocks = (
   }
 
   if (!hideSoil) {
-    const soilTitle = `${++idx}. 土壤與地下埋設物現況`;
+    const soilTitle = `${++idx}. 土壤與地下掩埋物現況`;
     blocks.push({
       id: "factory-soil",
       node: (
@@ -724,7 +600,11 @@ export const getFactoryPreviewBlocks = (
             <span className="font-bold mr-2">土壤污染與地下掩埋物現況</span>
             <PreviewResult
               checked={data?.soil_q1_status === "有"}
-              label={data.soil_q1_desc ? `有（${data.soil_q1_desc}）` : "有"}
+              label={
+                data.soil_q1_desc?.trim()
+                  ? `有（${data.soil_q1_desc.trim()}）`
+                  : "有"
+              }
               isWarning={true}
             />
             <PreviewResult checked={data?.soil_q1_status === "無"} label="無" />
@@ -733,7 +613,7 @@ export const getFactoryPreviewBlocks = (
                 data?.soil_q1_status === "不確定" ||
                 data?.soil_q1_status === "待查證"
               }
-              label={`待查證${data?.soil_q1_desc ? `（${data.soil_q1_desc}）` : ""}`}
+              label={`待查證${data?.soil_q1_desc?.trim() ? `（${data.soil_q1_desc.trim()}）` : ""}`}
               isWarning={true}
             />
           </CheckRow>

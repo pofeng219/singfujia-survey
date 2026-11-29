@@ -158,7 +158,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
 
             {/* Soil */}
             {(type === 'land' || (type === 'factory' && !hideSoil)) && (
-                 <SurveySection id="section-soil" highlighted={highlightedField === 'section-soil'} title={type === 'land' ? "9. 土壤與地下埋設物現況" : `${soilNum}. 土壤與地下埋設物現況`} status={getSoilStatus()}> 
+                 <SurveySection id="section-soil" highlighted={highlightedField === 'section-soil'} title={type === 'land' ? "9. 土壤與地下掩埋物現況" : `${soilNum}. 土壤與地下掩埋物現況`} status={getSoilStatus()}> 
                     <QuestionBlock>
                         <p className="dynamic-text-h2 font-black text-slate-700 mb-6 dark:text-slate-200">土壤污染與地下掩埋物現況</p>
                         <AccordionRadio 
@@ -224,7 +224,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                                         <DetailInput 
                                             value={data.q17_homicide_desc || ''} 
                                             onChange={v => update('q17_homicide_desc', v)} 
-                                            placeholder="如本戶曾發生或樓下鄰居曾發生" 
+                                            placeholder="如：本戶曾發生或樓下鄰居曾發生" 
                                         />
                                     </SubItemHighlight>
                                 ) : null}

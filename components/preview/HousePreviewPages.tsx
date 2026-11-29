@@ -9,6 +9,7 @@ import {
 } from "./PreviewShared";
 import {
   getHouseLabels,
+  getBuildingCoreBlocks,
   getCommonExtraBlocks,
 } from "./PreviewCommonBlocks";
 
@@ -105,156 +106,7 @@ export const getHousePreviewBlocks = (
 ): PreviewBlock[] => {
   const labels = getHouseLabels(data);
   return [
-    {
-      id: "house-q1",
-      node: (
-        <>
-          <SectionHeader title="1. 增建、占用與被占用現況" />
-          <CheckRow checked={data?.q1_hasExt === "否"}>
-            <span className="font-bold mr-2">增建（含違建）現況</span>
-            <PreviewResult checked={data?.q1_hasExt === "否"} label="無" />
-            <PreviewResult
-              checked={data?.q1_hasExt === "是"}
-              label={labels.q1() || "有"}
-              isWarning={true}
-            />
-          </CheckRow>
-          <CheckRow checked={data?.q2_hasOccupancy === "否"}>
-            <span className="font-bold mr-2">占用他人土地或空間現況</span>
-            <PreviewResult checked={data?.q2_hasOccupancy === "否"} label="無" />
-            <PreviewResult
-              checked={data?.q2_hasOccupancy !== "否" && !!data?.q2_hasOccupancy}
-              label={
-                (data?.q2_hasOccupancy === "是" ? "有" : data?.q2_hasOccupancy) +
-                (data?.q2_desc ? "：" + data.q2_desc : "")
-              }
-              isWarning={true}
-            />
-          </CheckRow>
-          <CheckRow checked={data?.q2_other_occupancy === "否"}>
-            <span className="font-bold mr-2">遭鄰房或鄰地占用現況</span>
-            <PreviewResult
-              checked={data?.q2_other_occupancy === "否"}
-              label="無"
-            />
-            <PreviewResult
-              checked={
-                data?.q2_other_occupancy !== "否" && !!data?.q2_other_occupancy
-              }
-              label={
-                (data?.q2_other_occupancy === "是"
-                  ? "有"
-                  : data?.q2_other_occupancy) +
-                (data?.q2_other_occupancy_desc
-                  ? "：" + data.q2_other_occupancy_desc
-                  : "")
-              }
-              isWarning={true}
-            />
-          </CheckRow>
-        </>
-      ),
-    },
-    {
-      id: "house-q2",
-      node: (
-        <>
-          <SectionHeader title="2. 現場長寬和建物測量成果圖比對，與建物面積現況評估" />
-          <CheckRow
-            checked={
-              data?.q6_hasIssue === "實測相符" ||
-              data?.q6_hasIssue === "相符 (無明顯差異)"
-            }
-          >
-            <span className="font-bold mr-2">面積測量</span>
-            <PreviewResult
-              checked={
-                data?.q6_hasIssue === "實測相符" ||
-                data?.q6_hasIssue === "相符 (無明顯差異)"
-              }
-              label="實測相符"
-              forceSafe={true}
-            />
-            <PreviewResult
-              checked={
-                data?.q6_hasIssue !== "實測相符" &&
-                data?.q6_hasIssue !== "相符 (無明顯差異)" &&
-                !!data?.q6_hasIssue
-              }
-              label={data?.q6_hasIssue + (data?.q6_desc ? "：" + data.q6_desc : "")}
-              isWarning={true}
-            />
-          </CheckRow>
-        </>
-      ),
-    },
-    {
-      id: "house-q3",
-      node: (
-        <>
-          <SectionHeader title="3. 滲漏水與壁癌現況" />
-          <CheckRow checked={data?.q3_hasLeak === "否" && !data?.q3_ceilingWrapped && data?.q3_repairHistory === "無修繕紀錄"}>
-            <span className="font-bold mr-2">滲漏水／壁癌</span>
-            <PreviewResult
-              checked={data?.q3_hasLeak === "否"}
-              label="無（現況乾燥）"
-            />
-            <PreviewResult
-              checked={data?.q3_hasLeak === "是" || !!data?.q3_ceilingWrapped}
-              label={labels.q3() || "有（含壁癌／水漬／修繕痕跡）"}
-              isWarning={true}
-            />
-            <PreviewResult
-              checked={data?.q3_repairHistory === "無修繕紀錄"}
-              label="（無修繕紀錄）"
-            />
-            <PreviewResult
-              checked={data?.q3_repairHistory === "有修繕紀錄"}
-              label={
-                data?.q3_repairDesc
-                  ? `（有修繕紀錄：${data.q3_repairDesc}）`
-                  : "（有修繕紀錄）"
-              }
-              isWarning={true}
-            />
-          </CheckRow>
-        </>
-      ),
-    },
-    {
-      id: "house-q4",
-      node: (
-        <>
-          <SectionHeader title="4. 建物結構安全評估（含瑕疵與傾斜）" />
-          <CheckRow checked={data?.q4_hasIssue === "否"}>
-            <span className="font-bold mr-2">結構牆面與樑柱現況</span>
-            <PreviewResult checked={data?.q4_hasIssue === "否"} label="無" />
-            <PreviewResult
-              checked={data?.q4_hasIssue === "是" || !!data?.q4_ceilingWrapped}
-              label={labels.q4() || "有"}
-              isWarning={true}
-            />
-          </CheckRow>
-          <CheckRow checked={data?.q5_hasTilt === "否"}>
-            <span className="font-bold mr-2">建物傾斜現況</span>
-            <PreviewResult checked={data?.q5_hasTilt === "否"} label="無" />
-            <PreviewResult
-              checked={data?.q5_hasTilt !== "否" && !!data?.q5_hasTilt}
-              label={
-                (data?.q5_hasTilt === "是"
-                  ? "有"
-                  : data?.q5_hasTilt === "待查證" || data?.q5_hasTilt === "疑似"
-                    ? "待查證（待測量）"
-                    : data?.q5_hasTilt) +
-                (data?.q5_desc ? "：" + data.q5_desc : "") +
-                (data?.q5_suspectedDesc ? "：" + data.q5_suspectedDesc : "")
-              }
-              isWarning={true}
-            />
-          </CheckRow>
-        </>
-      ),
-    },
+    ...getBuildingCoreBlocks(data),
     {
       id: "house-q5",
       node: <HouseUtilitiesSection data={data} />,
@@ -405,7 +257,11 @@ export const getHousePreviewBlocks = (
                 <PreviewResult checked={data?.q12_hasNote === "否"} label="無" />
                 <PreviewResult
                   checked={data?.q12_hasNote === "是"}
-                  label={data?.q12_note || "有"}
+                  label={
+                    data?.q12_note?.trim()
+                      ? `有：${data.q12_note.trim()}`
+                      : "有"
+                  }
                   isWarning={true}
                 />
               </CheckRow>
