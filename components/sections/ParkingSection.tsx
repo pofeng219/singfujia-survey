@@ -7,6 +7,7 @@ import {
     InlineWarning, AccordionRadio, UnitInput, QuestionBlock, BooleanReveal, LandNumberInputs,
     SectionStatus, ImageModal
 } from '../SharedUI';
+import { normalizeVoiceNumeric } from '../../utils/inputNormalization';
 
 export const ParkingSection = ({
     data,
@@ -128,7 +129,7 @@ export const ParkingSection = ({
                                 {CAR_USAGE_OPTS.map(u => <CheckBox key={u} checked={data?.q10_carUsage?.includes(u) || false} label={u} onClick={() => handleCarUsageToggle(u)} disabled={parkingLogic.disableCarStatus} />)}
                                 <div className="col-span-1 lg:col-span-2 space-y-3">
                                     <CheckBox checked={data?.q10_carUsage?.includes("須固定抽籤") || false} label="須固定抽籤" onClick={() => handleCarUsageToggle("須固定抽籤")} disabled={parkingLogic.disableCarStatus} />
-                                    {data?.q10_carUsage?.includes("須固定抽籤") && (<SubItemHighlight disabled={parkingLogic.disableCarStatus}><div className="ml-0 md:ml-4 flex items-center justify-center gap-4 mt-2 font-black text-xl md:text-2xl text-slate-700 dark:text-slate-200">每幾 <input type="number" inputMode="numeric" disabled={parkingLogic.disableCarStatus} className="w-20 md:w-28 border-3 rounded-2xl p-2 md:p-4 text-center bg-white shadow-inner dark:bg-slate-900 dark:border-slate-600" value={data.q10_carLotteryMonth || ''} onChange={e => update('q10_carLotteryMonth', e.target.value)} /> 個月抽籤一次</div></SubItemHighlight>)}
+                                    {data?.q10_carUsage?.includes("須固定抽籤") && (<SubItemHighlight disabled={parkingLogic.disableCarStatus}><div className="ml-0 md:ml-4 flex items-center justify-center gap-4 mt-2 font-black text-xl md:text-2xl text-slate-700 dark:text-slate-200">每幾 <input type="text" inputMode="numeric" disabled={parkingLogic.disableCarStatus} className="w-20 md:w-28 border-3 rounded-2xl p-2 md:p-4 text-center bg-white shadow-inner dark:bg-slate-900 dark:border-slate-600" value={data.q10_carLotteryMonth || ''} onChange={e => update('q10_carLotteryMonth', e.target.value)} onBlur={() => { const normalized = normalizeVoiceNumeric(data.q10_carLotteryMonth || ''); if (normalized !== (data.q10_carLotteryMonth || '')) update('q10_carLotteryMonth', normalized); }} /> 個月抽籤一次</div></SubItemHighlight>)}
                                 </div>
                                 <div className="col-span-1 lg:col-span-2 text-center space-y-3">
                                     <CheckBox checked={data?.q10_hasCarUsageOther || false} label="其他未列項目" onClick={() => setData(prev => ({ ...prev, q10_hasCarUsageOther: !prev.q10_hasCarUsageOther, q10_carUsageOther: prev.q10_hasCarUsageOther ? '' : prev.q10_carUsageOther }))} disabled={parkingLogic.disableCarStatus} />

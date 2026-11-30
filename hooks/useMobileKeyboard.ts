@@ -19,17 +19,32 @@ const NON_TEXT_INPUT_TYPES = new Set([
 ]);
 
 export const isTextEditableElement = (target: EventTarget | null): target is HTMLElement => {
-    if (!(target instanceof HTMLElement)) return false;
+    if (typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) return false;
     if (target.isContentEditable) return true;
-    if (target instanceof HTMLTextAreaElement) {
+    if (typeof HTMLTextAreaElement !== 'undefined' && target instanceof HTMLTextAreaElement) {
         return !target.readOnly && !target.disabled;
     }
-    if (target instanceof HTMLInputElement) {
+    if (typeof HTMLInputElement !== 'undefined' && target instanceof HTMLInputElement) {
         if (target.readOnly || target.disabled) return false;
         const inputType = (target.type || 'text').toLowerCase();
         return !NON_TEXT_INPUT_TYPES.has(inputType);
     }
     return false;
+};
+
+export const computeMobileViewportMetrics = (
+    windowInnerHeight: number,
+    visualViewportHeight: number,
+    visualViewportOffsetTop: number,
+    wasViewportShrunk: boolean
+) => {
+    const vh = Math.round(visualViewportHeight);
+    const heightDrop = windowInnerHeight - visualViewportHeight;
+    const maxOffset = Math.max(0, heightDrop);
+    const safeOffsetTop = Math.round(Math.max(0, Math.min(visualViewportOffsetTop, maxOffset)));
+    const keyboardOpened = heightDrop > KEYBOARD_HEIGHT_DROP_THRESHOLD;
+    const keyboardDismissed = wasViewportShrunk && heightDrop < KEYBOARD_DISMISS_THRESHOLD;
+    return { vh, safeOffsetTop, heightDrop, keyboardOpened, keyboardDismissed };
 };
 
 /**
@@ -66,20 +81,22 @@ export const useMobileKeyboard = () => {
                 return;
             }
 
-            const vh = Math.round(vv.height);
-            const heightDrop = window.innerHeight - vv.height;
-            const maxOffset = Math.max(0, window.innerHeight - vv.height);
-            const safeOffsetTop = Math.round(Math.max(0, Math.min(vv.offsetTop, maxOffset)));
+            const { vh, safeOffsetTop, keyboardOpened, keyboardDismissed } = computeMobileViewportMetrics(
+                window.innerHeight,
+                vv.height,
+                vv.offsetTop,
+                wasViewportShrunkRef.current
+            );
 
             rootStyle.setProperty('--app-vh', `${vh}px`);
             rootStyle.setProperty('--app-vv-top', `${safeOffsetTop}px`);
 
-            if (heightDrop > KEYBOARD_HEIGHT_DROP_THRESHOLD) {
+            if (keyboardOpened) {
                 wasViewportShrunkRef.current = true;
                 if (isTextEditableElement(document.activeElement)) {
                     setIsMobileKeyboardOpen(true);
                 }
-            } else if (wasViewportShrunkRef.current && heightDrop < KEYBOARD_DISMISS_THRESHOLD) {
+            } else if (keyboardDismissed) {
                 // User dismissed the iOS keyboard via the native hide-keyboard icon
                 wasViewportShrunkRef.current = false;
                 setIsMobileKeyboardOpen(false);

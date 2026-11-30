@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { FolderOpen, Plus, Trash2, Cloud, HardDrive, X, Save, Clock, FilePlus2, Check, FileInput, Pencil } from 'lucide-react';
+import { FolderOpen, Plus, Trash2, Cloud, HardDrive, X, Save, Clock, FilePlus2, Check, FileInput, Pencil, AlertTriangle } from 'lucide-react';
 import { CaseDraftRecord } from '../firebase';
 import { useInterface } from './InterfaceContext';
+import { normalizeVoiceText } from '../utils/inputNormalization';
+import type { CloudSaveConflict } from '../hooks/useSurveyDrafts';
 
 export interface QuickDraftMeta {
     exists: boolean;
@@ -376,8 +378,10 @@ interface SaveCaseModalProps {
     activeCaseName?: string;
     defaultCaseName: string;
     isSignedIn: boolean;
+    saveConflict?: CloudSaveConflict | null;
+    onClearConflict?: () => void;
     onSaveAsNew: (caseName: string) => Promise<void>;
-    onUpdateActive: (caseName: string) => Promise<void>;
+    onUpdateActive: (caseName: string, options?: { forceOverwrite?: boolean }) => Promise<'saved' | 'conflict' | void>;
 }
 
 export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
@@ -387,6 +391,8 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
     activeCaseName,
     defaultCaseName,
     isSignedIn,
+    saveConflict = null,
+    onClearConflict,
     onSaveAsNew,
     onUpdateActive
 }) => {
@@ -404,26 +410,35 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
 
     if (!isOpen) return null;
 
+    const handleCloseModal = () => {
+        onClearConflict?.();
+        onClose();
+    };
+
     const resolvedName = () =>
-        caseNameInput.trim() || (defaultCaseName || '').trim() || activeCaseName || '未命名案件';
+        normalizeVoiceText(caseNameInput) || normalizeVoiceText(defaultCaseName || '') || activeCaseName || '未命名案件';
 
     const handleSaveNew = async () => {
         if (saving) return;
         setSaving(true);
         try {
             await onSaveAsNew(resolvedName());
+            onClearConflict?.();
             onClose();
         } finally {
             setSaving(false);
         }
     };
 
-    const handleOverwriteCurrent = async () => {
+    const handleOverwriteCurrent = async (forceOverwrite: boolean = false) => {
         if (saving || !activeCaseId) return;
         setSaving(true);
         try {
-            await onUpdateActive(resolvedName());
-            onClose();
+            const result = await onUpdateActive(resolvedName(), { forceOverwrite });
+            if (result !== 'conflict') {
+                onClearConflict?.();
+                onClose();
+            }
         } finally {
             setSaving(false);
         }
@@ -431,8 +446,9 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (saveConflict) return;
         if (activeCaseId) {
-            handleOverwriteCurrent();
+            handleOverwriteCurrent(false);
         } else {
             handleSaveNew();
         }
@@ -441,7 +457,7 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
     return (
         <div
             className="fixed inset-0 bg-slate-900/70 z-[125] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200"
-            onClick={onClose}
+            onClick={handleCloseModal}
         >
             <div
                 className={`bg-white dark:bg-slate-800 w-full ${isStandard ? 'max-w-md' : 'max-w-xl'} rounded-2xl shadow-2xl border-2 border-orange-200 dark:border-slate-700 overflow-hidden flex flex-col`}
@@ -462,7 +478,7 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleCloseModal}
                         className={`${isStandard ? 'p-2' : 'p-2.5'} rounded-xl bg-white/15 hover:bg-white/25 transition-colors shrink-0`}
                         aria-label="關閉"
                     >
@@ -493,6 +509,10 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
                             maxLength={120}
                             value={caseNameInput}
                             onChange={e => setCaseNameInput(e.target.value)}
+                            onBlur={() => {
+                                const normalized = normalizeVoiceText(caseNameInput);
+                                if (normalized !== caseNameInput) setCaseNameInput(normalized);
+                            }}
                             placeholder="物件案名或自設名稱（留白將使用預設名稱）"
                             className={`w-full ${isStandard ? 'px-4 py-3 text-base md:text-lg' : 'px-4 py-4 text-xl md:text-2xl'} rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:outline-none focus:border-orange-500`}
                         />
@@ -501,8 +521,41 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
                         </p>
                     </div>
 
+                    {saveConflict && (
+                        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/50 dark:border-amber-600 p-4 space-y-2 text-left animate-in fade-in zoom-in-95 duration-200">
+                            <div className={`flex items-center gap-2 font-black text-amber-900 dark:text-amber-200 ${isStandard ? 'text-sm md:text-base' : 'text-lg md:text-xl'}`}>
+                                <AlertTriangle className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} text-amber-600 dark:text-amber-400 shrink-0`} />
+                                <span>偵測到另一台裝置有較新的雲端版本</span>
+                            </div>
+                            <p className={`${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold text-amber-800 dark:text-amber-300 leading-relaxed`}>
+                                雲端最新更新時間：{formatUpdatedAt(saveConflict.cloudUpdatedAt)}。直接覆蓋將會取代另一台裝置的修改，建議「另存為新存檔」以保留兩份資料。
+                            </p>
+                        </div>
+                    )}
+
                     <div className="flex flex-col gap-3 pt-1">
-                        {activeCaseId ? (
+                        {saveConflict ? (
+                            <>
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={handleSaveNew}
+                                    className={`w-full ${isStandard ? 'py-3.5 text-base md:text-lg' : 'py-4 text-xl md:text-2xl'} px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 disabled:opacity-50`}
+                                >
+                                    <Plus className={isStandard ? 'w-5 h-5' : 'w-6 h-6'} />
+                                    {saving ? '存檔中...' : '另存為新存檔（保留雲端版）'}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => handleOverwriteCurrent(true)}
+                                    className={`w-full ${isStandard ? 'py-3 text-base' : 'py-4 text-xl md:text-2xl'} px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50`}
+                                >
+                                    <Save className={isStandard ? 'w-5 h-5' : 'w-6 h-6'} />
+                                    {saving ? '覆蓋中...' : '仍要以本機內容覆蓋雲端'}
+                                </button>
+                            </>
+                        ) : activeCaseId ? (
                             <>
                                 <button
                                     type="submit"
@@ -535,7 +588,7 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
                         <button
                             type="button"
                             disabled={saving}
-                            onClick={onClose}
+                            onClick={handleCloseModal}
                             className={`w-full ${isStandard ? 'py-2.5 text-sm md:text-base' : 'py-3.5 text-lg md:text-xl'} px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold transition-all active:scale-95`}
                         >
                             取消

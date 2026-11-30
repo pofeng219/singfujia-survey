@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, ReactNode, useMemo, useDeferredValue, useCallback } from 'react';
-import { Save, Image as ImageIcon, FileText, Edit3, Eye, ArrowLeft, Trash2, Download, X, Sun, Moon, Check, Loader2, ChevronRight, FolderOpen } from 'lucide-react';
+import { Save, Image as ImageIcon, FileText, Edit3, Eye, ArrowLeft, Trash2, Download, X, Sun, Moon, Check, Loader2, ChevronRight, FolderOpen, Cloud, CloudOff, WifiOff, HardDrive, AlertTriangle } from 'lucide-react';
 
 import { SurveyData, SurveyType, MobileTab } from '../types';
 import { createInitialState } from '../constants';
@@ -96,6 +96,10 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         activeCaseId,
         quickDraftMeta,
         lastSavedAt,
+        syncStatus,
+        isOnline,
+        saveConflict,
+        clearSaveConflict,
         lastSavedSnapshotRef,
         markUserEdited,
         openCaseManager,
@@ -440,11 +444,13 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
             />
             <SaveCaseModal
                 isOpen={saveModalOpen}
-                onClose={() => setSaveModalOpen(false)}
+                onClose={() => { clearSaveConflict(); setSaveModalOpen(false); }}
                 activeCaseId={activeCaseId}
                 activeCaseName={cases.find(c => c.id === activeCaseId)?.caseName}
                 defaultCaseName={data.caseName || ''}
                 isSignedIn={!!user}
+                saveConflict={saveConflict}
+                onClearConflict={clearSaveConflict}
                 onSaveAsNew={handleSaveAsNewCase}
                 onUpdateActive={handleUpdateActiveCase}
             />
@@ -582,10 +588,35 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
 
                 <div className={`px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 ${isMobileKeyboardOpen ? 'hidden lg:flex' : 'flex'} flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto`}>
                     <div className={`flex items-center justify-end px-0.5 ${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold`}>
-                        {lastSavedAt ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                                <Check className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} strokeWidth={3} />
-                                已存檔 {formatSavedTime(lastSavedAt)}
+                        {syncStatus === 'syncing' ? (
+                            <span className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
+                                <Loader2 className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0 animate-spin`} />
+                                雲端同步中...
+                            </span>
+                        ) : syncStatus === 'conflict' ? (
+                            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                                <AlertTriangle className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                                雲端有較新版本（請點「存檔」確認）
+                            </span>
+                        ) : !isOnline || syncStatus === 'offline' ? (
+                            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                                <WifiOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                                {lastSavedAt ? `離線中・本機暫存 ${formatSavedTime(lastSavedAt)}` : '離線中・編輯將先暫存於本機'}
+                            </span>
+                        ) : syncStatus === 'sync_failed' && lastSavedAt ? (
+                            <span className="inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-400">
+                                <CloudOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                                本機已暫存 {formatSavedTime(lastSavedAt)}（雲端待同步）
+                            </span>
+                        ) : syncStatus === 'cloud_synced' && lastSavedAt ? (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                                <Cloud className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} strokeWidth={2.5} />
+                                雲端已同步 {formatSavedTime(lastSavedAt)}
+                            </span>
+                        ) : lastSavedAt ? (
+                            <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
+                                <HardDrive className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                                本機暫存 {formatSavedTime(lastSavedAt)}{!user ? '（未登入雲端）' : ''}
                             </span>
                         ) : (
                             <span className="text-slate-500 dark:text-slate-400 font-medium">

@@ -10,12 +10,44 @@ import {
     CaseDraftRecord,
     createSafeCaseId,
     listSurveyCases,
+    getSurveyCaseMeta,
     saveSurveyCase,
     deleteSurveyCase,
     User
 } from '../firebase';
 
 export const DRAFT_PROMPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const CLOUD_CONFLICT_TOLERANCE_MS = 1500;
+
+export type SyncStatus =
+    | 'unsaved'
+    | 'syncing'
+    | 'cloud_synced'
+    | 'local_only'
+    | 'offline'
+    | 'sync_failed'
+    | 'conflict';
+
+export interface CloudSaveConflict {
+    caseName: string;
+    cloudUpdatedAt: number;
+    localUpdatedAt: number;
+}
+
+/**
+ * Returns true if the cloud document was modified after the version loaded/saved on this device,
+ * allowing a small tolerance (1.5s) to absorb minor server timestamp rounding.
+ */
+export const hasCloudSaveConflict = (
+    knownCloudUpdatedAt: number | null,
+    remoteCloudUpdatedAt: number | null,
+    toleranceMs: number = CLOUD_CONFLICT_TOLERANCE_MS
+): boolean => {
+    if (knownCloudUpdatedAt === null || remoteCloudUpdatedAt === null) return false;
+    if (!Number.isFinite(knownCloudUpdatedAt) || !Number.isFinite(remoteCloudUpdatedAt)) return false;
+    if (knownCloudUpdatedAt <= 0 || remoteCloudUpdatedAt <= 0) return false;
+    return remoteCloudUpdatedAt > knownCloudUpdatedAt + toleranceMs;
+};
 
 /**
  * Only auto-prompt the draft recovery modal when the draft was updated within maxAgeMs (default 7 days).
@@ -100,6 +132,11 @@ export const useSurveyDrafts = ({
     const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
     const [quickDraftMeta, setQuickDraftMeta] = useState<QuickDraftMeta | null>(null);
     const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+    const [syncStatus, setSyncStatus] = useState<SyncStatus>('unsaved');
+    const [isOnline, setIsOnline] = useState<boolean>(() =>
+        typeof navigator === 'undefined' ? true : navigator.onLine
+    );
+    const [saveConflict, setSaveConflict] = useState<CloudSaveConflict | null>(null);
 
     const DRAFT_KEY = `survey_draft_${type}`;
     const DRAFT_TIME_KEY = `survey_draft_${type}_updatedAt`;
@@ -108,11 +145,28 @@ export const useSurveyDrafts = ({
     const lastSavedSnapshotRef = useRef<SurveyData>(createInitialState());
     const userRef = useRef(user);
     const activeCaseIdRef = useRef<string | null>(activeCaseId);
+    const activeCaseCloudUpdatedAtRef = useRef<number | null>(null);
     const hasUserEditedRef = useRef(false);
     const hasQuickDraftInSessionRef = useRef(false);
 
     useEffect(() => { userRef.current = user; }, [user]);
     useEffect(() => { activeCaseIdRef.current = activeCaseId; }, [activeCaseId]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const handleOnline = () => setIsOnline(true);
+        const handleOffline = () => setIsOnline(false);
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('offline', handleOffline);
+        return () => {
+            window.removeEventListener('online', handleOnline);
+            window.removeEventListener('offline', handleOffline);
+        };
+    }, []);
+
+    const clearSaveConflict = useCallback(() => {
+        setSaveConflict(null);
+    }, []);
 
     const markUserEdited = useCallback(() => {
         hasUserEditedRef.current = true;
@@ -222,21 +276,42 @@ export const useSurveyDrafts = ({
             });
         }
         if (currentUser) {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                setSyncStatus('offline');
+                if (!silent) setToastMsg("✅ 目前離線：已先暫存於本機（恢復網路後請再按存檔）");
+                return;
+            }
+            setSyncStatus('syncing');
             try {
                 await saveSurveyDraft(currentUser.uid, type, payload);
                 if (currentActiveCaseId) {
-                    await saveSurveyCase(currentUser.uid, type, payload, {
+                    // Guard against silent auto-save overwriting a newer version from another device
+                    const knownCloudTs = activeCaseCloudUpdatedAtRef.current;
+                    if (knownCloudTs !== null) {
+                        const remoteMeta = await getSurveyCaseMeta(currentUser.uid, currentActiveCaseId);
+                        if (remoteMeta?.exists && hasCloudSaveConflict(knownCloudTs, remoteMeta.updatedAt)) {
+                            setSyncStatus('conflict');
+                            if (!silent) setToastMsg("⚠️ 偵測到另一台裝置有較新雲端版本，請按「存檔」確認處理方式");
+                            return;
+                        }
+                    }
+                    const cloudRecord = await saveSurveyCase(currentUser.uid, type, payload, {
                         caseId: currentActiveCaseId,
                         caseName: resolvedActiveCaseName
                     });
+                    activeCaseCloudUpdatedAtRef.current = cloudRecord.updatedAt;
                 }
                 setLastSavedAt(Date.now());
+                setSyncStatus('cloud_synced');
                 if (!silent) setToastMsg("✅ 文字已同步儲存至本機與雲端！");
             } catch {
+                const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+                setSyncStatus(offlineNow ? 'offline' : 'sync_failed');
                 if (!silent) setToastMsg("✅ 已暫存至本機（雲端同步失敗，待有網路時再儲存）");
             }
-        } else if (localSaved && !silent) {
-            setToastMsg("✅ 文字已儲存成功！");
+        } else if (localSaved) {
+            setSyncStatus('local_only');
+            if (!silent) setToastMsg("✅ 文字已儲存成功！");
         }
     };
 
@@ -328,34 +403,61 @@ export const useSurveyDrafts = ({
         hasUserEditedRef.current = false;
         setActiveCaseId(newId);
         setLastSavedAt(savedNow);
+        setSaveConflict(null);
 
         // Clear quick draft once formally saved into the Case Library
         await clearQuickDraftOnly();
 
         if (currentUser) {
+            setSyncStatus('syncing');
             try {
                 const cloudRecord = await saveSurveyCase(currentUser.uid, type, localRecord.data, {
                     caseId: newId,
                     caseName: cleanName
                 });
                 upsertLocalCase(cloudRecord);
+                activeCaseCloudUpdatedAtRef.current = cloudRecord.updatedAt;
                 setLastSavedAt(cloudRecord.updatedAt || Date.now());
+                setSyncStatus('cloud_synced');
                 setToastMsg(`✅ 已建立雲端案件「${cleanName}」`);
             } catch {
+                activeCaseCloudUpdatedAtRef.current = null;
+                const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+                setSyncStatus(offlineNow ? 'offline' : 'sync_failed');
                 setToastMsg(`✅ 已建立本機案件「${cleanName}」（雲端同步失敗）`);
             }
         } else {
+            activeCaseCloudUpdatedAtRef.current = null;
+            setSyncStatus('local_only');
             setToastMsg(`✅ 已建立本機案件「${cleanName}」`);
         }
         await refreshCases();
     };
 
-    const handleUpdateActiveCase = async (customName: string) => {
-        if (!activeCaseId) return;
+    const handleUpdateActiveCase = async (
+        customName: string,
+        options?: { forceOverwrite?: boolean }
+    ): Promise<'saved' | 'conflict'> => {
+        if (!activeCaseId) return 'saved';
         const payload = getPayloadForSave();
         const cleanName = customName.trim().slice(0, 120) || (payload.caseName || '').trim().slice(0, 120) || '未命名案件';
         const cleanAddress = (payload.address || '').trim().slice(0, 200);
         const currentUser = userRef.current;
+
+        // Lightweight cross-device conflict guard before overwriting an active cloud case
+        if (currentUser && !options?.forceOverwrite && activeCaseCloudUpdatedAtRef.current !== null) {
+            const remoteMeta = await getSurveyCaseMeta(currentUser.uid, activeCaseId);
+            if (remoteMeta?.exists && hasCloudSaveConflict(activeCaseCloudUpdatedAtRef.current, remoteMeta.updatedAt)) {
+                setSaveConflict({
+                    caseName: remoteMeta.caseName || cleanName,
+                    cloudUpdatedAt: remoteMeta.updatedAt,
+                    localUpdatedAt: activeCaseCloudUpdatedAtRef.current
+                });
+                setSyncStatus('conflict');
+                return 'conflict';
+            }
+        }
+
         const savedNow = Date.now();
         const localRecord: CaseDraftRecord = {
             id: activeCaseId,
@@ -370,26 +472,34 @@ export const useSurveyDrafts = ({
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(localRecord.data));
         hasUserEditedRef.current = false;
         setLastSavedAt(savedNow);
+        setSaveConflict(null);
 
         // Clear quick draft once formally updated in the Case Library
         await clearQuickDraftOnly();
 
         if (currentUser) {
+            setSyncStatus('syncing');
             try {
                 const cloudRecord = await saveSurveyCase(currentUser.uid, type, localRecord.data, {
                     caseId: activeCaseId,
                     caseName: cleanName
                 });
                 upsertLocalCase(cloudRecord);
+                activeCaseCloudUpdatedAtRef.current = cloudRecord.updatedAt;
                 setLastSavedAt(cloudRecord.updatedAt || Date.now());
+                setSyncStatus('cloud_synced');
                 setToastMsg(`✅ 已更新雲端案件「${cleanName}」`);
             } catch {
+                const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+                setSyncStatus(offlineNow ? 'offline' : 'sync_failed');
                 setToastMsg(`✅ 已更新本機案件「${cleanName}」（雲端同步失敗）`);
             }
         } else {
+            setSyncStatus('local_only');
             setToastMsg(`✅ 已更新本機案件「${cleanName}」`);
         }
         await refreshCases();
+        return 'saved';
     };
 
     const handleLoadCase = (record: CaseDraftRecord) => {
@@ -398,7 +508,10 @@ export const useSurveyDrafts = ({
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(mergedData));
         hasUserEditedRef.current = false;
         setActiveCaseId(record.id);
+        activeCaseCloudUpdatedAtRef.current = record.source === 'cloud' ? (record.updatedAt || null) : null;
+        setSaveConflict(null);
         setLastSavedAt(record.updatedAt || Date.now());
+        setSyncStatus(record.source === 'cloud' ? 'cloud_synced' : 'local_only');
         setActiveStep(1);
         setCaseModalOpen(false);
         setToastMsg(`✅ 已載入案件「${record.caseName}」`);
@@ -463,13 +576,17 @@ export const useSurveyDrafts = ({
         hasUserEditedRef.current = false;
         hasQuickDraftInSessionRef.current = false;
         setActiveCaseId(null);
+        activeCaseCloudUpdatedAtRef.current = null;
+        setSaveConflict(null);
         setLastSavedAt(null);
+        setSyncStatus('unsaved');
         setActiveStep(1);
         setCaseModalOpen(false);
         setToastMsg("📄 已開啟全新空白表單（原有案件仍保留於案件庫）");
     };
 
     const saveDraft = () => {
+        setSaveConflict(null);
         setSaveModalOpen(true);
         refreshCases();
     };
@@ -503,6 +620,7 @@ export const useSurveyDrafts = ({
                     hasUserEditedRef.current = false;
                     hasQuickDraftInSessionRef.current = true;
                     setLastSavedAt(localResult.updatedAt || Date.now());
+                    setSyncStatus('local_only');
                     setToastMsg("✅ 已讀取較新的本機暫存檔");
                 } else {
                     const merged = migrateSurveyData(cloudResult.data);
@@ -511,6 +629,7 @@ export const useSurveyDrafts = ({
                     hasUserEditedRef.current = false;
                     hasQuickDraftInSessionRef.current = true;
                     setLastSavedAt(cloudResult.updatedAt || Date.now());
+                    setSyncStatus('cloud_synced');
                     setToastMsg("✅ 已讀取雲端暫存檔");
                 }
             } else if (cloudResult.data) {
@@ -520,6 +639,7 @@ export const useSurveyDrafts = ({
                 hasUserEditedRef.current = false;
                 hasQuickDraftInSessionRef.current = true;
                 setLastSavedAt(cloudResult.updatedAt || Date.now());
+                setSyncStatus('cloud_synced');
                 setToastMsg("✅ 已讀取雲端暫存檔");
             } else if (localResult.data) {
                 const merged = migrateSurveyData(localResult.data);
@@ -528,6 +648,7 @@ export const useSurveyDrafts = ({
                 hasUserEditedRef.current = false;
                 hasQuickDraftInSessionRef.current = true;
                 setLastSavedAt(localResult.updatedAt || Date.now());
+                setSyncStatus('local_only');
                 setToastMsg("✅ 已讀取本機暫存檔");
             } else {
                 setToastMsg("ℹ️ 目前沒有可讀取的暫存檔");
@@ -549,7 +670,10 @@ export const useSurveyDrafts = ({
             hasUserEditedRef.current = false;
             hasQuickDraftInSessionRef.current = false;
             setActiveCaseId(null);
+            activeCaseCloudUpdatedAtRef.current = null;
+            setSaveConflict(null);
             setLastSavedAt(null);
+            setSyncStatus('unsaved');
             setActiveStep(1);
 
             const currentUser = userRef.current;
@@ -582,6 +706,7 @@ export const useSurveyDrafts = ({
             hasUserEditedRef.current = false;
             if (!activeCaseIdRef.current) {
                 setLastSavedAt(null);
+                setSyncStatus('unsaved');
             }
         }
     }, [data, clearQuickDraftOnly]);
@@ -688,6 +813,10 @@ export const useSurveyDrafts = ({
         activeCaseId,
         quickDraftMeta,
         lastSavedAt,
+        syncStatus,
+        isOnline,
+        saveConflict,
+        clearSaveConflict,
         lastSavedSnapshotRef,
         markUserEdited,
         openCaseManager,

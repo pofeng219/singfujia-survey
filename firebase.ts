@@ -218,6 +218,31 @@ export async function listSurveyCases(
     }
 }
 
+export async function getSurveyCaseMeta(
+    userId: string,
+    caseId: string
+): Promise<{ exists: boolean; updatedAt: number; caseName?: string } | null> {
+    if (!userId || !VALID_ID_REGEX.test(caseId)) return null;
+    const docRef = doc(db, 'userDrafts', userId, 'cases', caseId);
+    try {
+        const snap = await getDocFromServer(docRef);
+        if (!snap.exists()) {
+            return { exists: false, updatedAt: 0 };
+        }
+        const d = snap.data();
+        const tsObj = d.updatedAt || d.createdAt;
+        const updatedAt = tsObj && typeof tsObj.toMillis === 'function' ? tsObj.toMillis() : 0;
+        return {
+            exists: true,
+            updatedAt,
+            caseName: typeof d.caseName === 'string' ? d.caseName : undefined,
+        };
+    } catch {
+        // Offline or unreachable server: return null so local saving is not blocked
+        return null;
+    }
+}
+
 export async function saveSurveyCase(
     userId: string,
     type: 'house' | 'land' | 'factory' | 'parking',
@@ -250,13 +275,27 @@ export async function saveSurveyCase(
                 updatedAt: serverTimestamp()
             });
         }
+
+        let resolvedUpdatedAt = Date.now();
+        try {
+            const refreshedSnap = await getDoc(docRef);
+            if (refreshedSnap.exists()) {
+                const tsObj = refreshedSnap.data().updatedAt;
+                if (tsObj && typeof tsObj.toMillis === 'function') {
+                    resolvedUpdatedAt = tsObj.toMillis();
+                }
+            }
+        } catch {
+            // Fall back to local timestamp if readback is unavailable
+        }
+
         return {
             id: safeId,
             type,
             caseName,
             address,
             data,
-            updatedAt: Date.now(),
+            updatedAt: resolvedUpdatedAt,
             source: 'cloud'
         };
     } catch (error) {

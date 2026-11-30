@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Info, Save, FileInput, Trash2, AlertCircle, ChevronRight, AlertTriangle, ChevronDown, CheckCircle2, X, Eraser, Check, Mic } from 'lucide-react';
 import { ValidationError } from '../types';
 import { useInterface } from './InterfaceContext';
+import { normalizeVoiceText, normalizeVoiceNumeric } from '../utils/inputNormalization';
 
 // Helper to determine color based on label content (Heuristic for Safety/Danger)
 const getButtonColorClass = (checked: boolean, disabled: boolean, isStandard: boolean = false) => {
@@ -373,7 +374,11 @@ export const FormInput: React.FC<{
                 type="text" 
                 className={`full-width-input ${inputSize} border-2 border-slate-300 focus:border-sky-400 focus:ring-4 focus:ring-[#E0F2FE] focus:bg-white dark:focus:bg-yellow-900/20`} 
                 value={value || ''} 
-                onChange={e => onChange(e.target.value)} 
+                onChange={e => onChange(e.target.value)}
+                onBlur={() => {
+                    const normalized = normalizeVoiceText(value || '');
+                    if (normalized !== (value || '')) onChange(normalized);
+                }}
                 placeholder={placeholder} 
                 autoComplete="off" 
             />
@@ -396,7 +401,11 @@ export const UnitInput = ({ value, onChange, unit, placeholder, disabled = false
                 disabled={disabled}
                 className={`full-width-input ${inputSize} pr-16 border-2 border-slate-300 focus:border-sky-400 focus:ring-4 focus:ring-[#E0F2FE] focus:bg-white dark:focus:bg-yellow-900/20 ${disabled ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700' : ''}`}
                 value={value} 
-                onChange={e => onChange(e.target.value)} 
+                onChange={e => onChange(e.target.value)}
+                onBlur={() => {
+                    const normalized = normalizeVoiceNumeric(value || '');
+                    if (normalized !== (value || '')) onChange(normalized);
+                }}
                 placeholder={placeholder} 
             />
             <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none">
@@ -426,7 +435,11 @@ export const LandNumberInputs: React.FC<{
                     type="text" 
                     className={`border-b-[4px] border-slate-300 bg-transparent ${inputSize} font-black w-24 md:w-32 text-center px-1 pb-1 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-[#E0F2FE] dark:focus:bg-yellow-900/20 outline-none transition-colors dark:border-slate-500 dark:text-white dark:focus:border-slate-300 placeholder-slate-400 dark:placeholder-slate-600 rounded-none`} 
                     value={section || ''} 
-                    onChange={e => onChangeSection(e.target.value)} 
+                    onChange={e => onChangeSection(e.target.value)}
+                    onBlur={() => {
+                        const normalized = normalizeVoiceText(section || '');
+                        if (normalized !== (section || '')) onChangeSection(normalized);
+                    }}
                     placeholder="段" 
                 />
                 <span className={`font-black ${inputSize} ml-2 mb-1 text-slate-700 dark:text-slate-300`}>段</span>
@@ -437,7 +450,11 @@ export const LandNumberInputs: React.FC<{
                     type="text" 
                     className={`border-b-[4px] border-slate-300 bg-transparent ${inputSize} font-black w-20 md:w-24 text-center px-1 pb-1 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-[#E0F2FE] dark:focus:bg-yellow-900/20 outline-none transition-colors dark:border-slate-500 dark:text-white dark:focus:border-slate-300 placeholder-slate-400 dark:placeholder-slate-600 rounded-none`} 
                     value={subSection || ''} 
-                    onChange={e => onChangeSubSection(e.target.value)} 
+                    onChange={e => onChangeSubSection(e.target.value)}
+                    onBlur={() => {
+                        const normalized = normalizeVoiceText(subSection || '');
+                        if (normalized !== (subSection || '')) onChangeSubSection(normalized);
+                    }}
                     placeholder="小段" 
                 />
                 <span className={`font-black ${inputSize} ml-2 mb-1 text-slate-700 dark:text-slate-300`}>小段</span>
@@ -448,7 +465,11 @@ export const LandNumberInputs: React.FC<{
                     type="text" 
                     className={`border-b-[4px] border-slate-300 bg-transparent ${inputSize} font-black w-32 md:w-40 text-center px-1 pb-1 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-[#E0F2FE] dark:focus:bg-yellow-900/20 outline-none transition-colors dark:border-slate-500 dark:text-white dark:focus:border-slate-300 placeholder-slate-400 dark:placeholder-slate-600 rounded-none`} 
                     value={number || ''} 
-                    onChange={e => onChangeNumber(e.target.value)} 
+                    onChange={e => onChangeNumber(e.target.value)}
+                    onBlur={() => {
+                        const normalized = normalizeVoiceNumeric(number || '');
+                        if (normalized !== (number || '')) onChangeNumber(normalized);
+                    }}
                     placeholder="地號" 
                 />
                 <span className={`font-black ${inputSize} ml-2 mb-1 text-slate-700 dark:text-slate-300`}>號</span>
@@ -744,7 +765,11 @@ export const DetailInput = ({ value, onChange, placeholder = "說明現況", dis
                 type="text" 
                 className={`full-width-input ${inputSize} !mt-0 !bg-white focus:!bg-white dark:!bg-slate-900 dark:focus:!bg-yellow-900/20 pr-24 border-2 border-slate-300 focus:border-sky-400 focus:ring-4 focus:ring-[#E0F2FE]`} 
                 value={value} 
-                onChange={e => onChange(e.target.value)} 
+                onChange={e => onChange(e.target.value)}
+                onBlur={() => {
+                    const normalized = normalizeVoiceText(value || '');
+                    if (normalized !== (value || '')) onChange(normalized);
+                }}
                 placeholder={placeholder} 
                 autoComplete="off"
                 disabled={disabled}

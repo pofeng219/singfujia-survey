@@ -4,6 +4,7 @@ import {
     SurveySection, SubItemHighlight, DetailInput,
     AccordionRadio, QuestionBlock, ImageModal
 } from '../SharedUI';
+import { normalizeVoiceNumeric } from '../../utils/inputNormalization';
 
 export const LandQuestionsGroup = ({ data, setData, update, titles, ids, highlightedId, hideQ2, statusQ3 = 'neutral', statusQ4 = 'neutral' }: any) => {
     const [showLandQ3Guide, setShowLandQ3Guide] = useState(false);
@@ -65,6 +66,10 @@ export const LandQuestionsGroup = ({ data, setData, update, titles, ids, highlig
                                                     className="full-width-input !text-xl"
                                                     value={data.land_q3_survey_date || ''}
                                                     onChange={e => update('land_q3_survey_date', e.target.value)}
+                                                    onBlur={() => {
+                                                        const normalized = normalizeVoiceNumeric(data.land_q3_survey_date || '');
+                                                        if (normalized !== (data.land_q3_survey_date || '')) update('land_q3_survey_date', normalized);
+                                                    }}
                                                     placeholder="如：112年（若不確定可填不詳）"
                                                 />
                                             </div>
