@@ -1,5 +1,6 @@
 
 import { SurveyData, EnvCategory } from "./types";
+import { formatSystemLastUpdated } from "./utils/dailyVersion";
 
 export const getCurrentDate = () => {
     const now = new Date();
@@ -11,7 +12,7 @@ declare const __SYSTEM_LAST_UPDATED__: string | undefined;
 export const SYSTEM_LAST_UPDATED =
     typeof __SYSTEM_LAST_UPDATED__ !== 'undefined'
         ? __SYSTEM_LAST_UPDATED__
-        : `系統於 ${new Date().getFullYear() - 1911} 年 ${String(new Date().getMonth() + 1).padStart(2, '0')} 月 ${String(new Date().getDate()).padStart(2, '0')} 日更新`;
+        : formatSystemLastUpdated(new Date(), 'V1.0');
 
 export const CURRENT_SCHEMA_VERSION = 2;
 

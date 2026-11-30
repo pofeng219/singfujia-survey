@@ -1,12 +1,54 @@
+import { MapPin, ExternalLink } from 'lucide-react';
 import { ENV_CATEGORIES, RESISTANCE_FACILITIES_OPTIONS } from '../../constants';
 import {
     CheckBox, SurveySection, SubItemHighlight, DetailInput, InlineWarning
 } from '../SharedUI';
+import { useInterface } from '../InterfaceContext';
 
-export const EnvironmentSection = ({ data, update, toggleArr, id, title, highlightedId, warningText, status = 'neutral' }: any) => {
+export const buildGoogleMapsSearchUrl = (address?: string): string => {
+    const trimmed = (address || '').trim();
+    if (!trimmed) return '';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+};
+
+export const EnvironmentSection = ({ data, update, toggleArr, id, title, highlightedId, warningText, status = 'neutral', type }: any) => {
+    const mode = useInterface();
+    const isStandard = mode === 'standard';
+    const trimmedAddress = (data?.address || '').trim();
+    const googleMapsUrl = buildGoogleMapsSearchUrl(trimmedAddress);
+    const addressLabel = type === 'land' ? '坐落位置' : (type === 'parking' ? '標的位置' : '標的地址');
+
     return (
         <SurveySection id={id} highlighted={highlightedId === id} title={title} status={status}>
             {warningText && <InlineWarning>{warningText}</InlineWarning>}
+
+            {/* Google Maps Quick-Open Button for 300m Surrounding Facilities */}
+            <div className="w-full">
+                {googleMapsUrl ? (
+                    <a
+                        href={googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`w-full flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 ${isStandard ? 'py-2.5 px-4 rounded-xl text-base md:text-lg' : 'py-4 px-5 rounded-2xl text-xl md:text-2xl'} bg-sky-600 hover:bg-sky-700 text-white font-black shadow-md border-b-4 border-sky-800 active:border-b-0 active:translate-y-1 transition-all dark:bg-sky-700 dark:hover:bg-sky-600 dark:border-sky-900`}
+                    >
+                        <span className="flex items-center gap-2">
+                            <MapPin className={isStandard ? 'w-5 h-5 shrink-0' : 'w-6 h-6 md:w-7 md:h-7 shrink-0'} strokeWidth={2.5} />
+                            <span>開啟 Google 地圖確認周邊 300 公尺設施</span>
+                            <ExternalLink className={isStandard ? 'w-4 h-4 shrink-0 opacity-90' : 'w-5 h-5 shrink-0 opacity-90'} strokeWidth={2.5} />
+                        </span>
+                        <span className={`${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold text-sky-100 bg-sky-800/40 px-3 py-0.5 rounded-lg max-w-full truncate`}>
+                            {addressLabel}：{trimmedAddress}
+                        </span>
+                    </a>
+                ) : (
+                    <div
+                        className={`w-full flex items-center justify-center gap-2 ${isStandard ? 'py-2.5 px-4 rounded-xl text-base' : 'py-4 px-5 rounded-2xl text-lg md:text-xl'} bg-slate-100 text-slate-500 border-2 border-dashed border-slate-300 font-bold dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-600`}
+                    >
+                        <MapPin className={isStandard ? 'w-5 h-5 shrink-0' : 'w-6 h-6 shrink-0'} strokeWidth={2.5} />
+                        <span>請先於第一步填寫「{addressLabel}」，即可一鍵開啟 Google 地圖確認周邊 300 公尺設施</span>
+                    </div>
+                )}
+            </div>
 
             <div className={`space-y-12 transition-all duration-500 ${data?.q16_noFacilities ? '!bg-slate-100 !text-slate-500 pointer-events-none dark:!bg-slate-800 dark:!text-slate-400 p-4 rounded-2xl' : ''}`}>
                 {ENV_CATEGORIES.map((cat: any) => (

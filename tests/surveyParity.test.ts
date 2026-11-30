@@ -57,6 +57,13 @@ import {
 import { getSectionErrorIds, validateForm } from '../utils/validators';
 import { migrateSurveyData } from '../utils/surveyMigration';
 import { isDataDirty } from '../hooks/useSurveyDrafts';
+import { buildGoogleMapsSearchUrl } from '../components/sections/EnvironmentSection';
+import {
+    computeDailyVersionFromTimestamps,
+    computeNextDailyVersion,
+    formatSystemLastUpdated,
+    formatVersionTag,
+} from '../utils/dailyVersion';
 
 // ---------------------------------------------------------------------------
 // Shared Test Helpers
@@ -964,3 +971,128 @@ describe('7. schemaVersion 集中遷移層（migrateSurveyData）與髒狀態偵
         expect(isDataDirty(modified, init)).toBe(true);
     });
 });
+
+// ---------------------------------------------------------------------------
+// 8. EnvironmentSection Google Maps Quick-Open Button
+// ---------------------------------------------------------------------------
+
+describe('8. 環境設施區塊 Google 地圖快速查詢按鈕', () => {
+    it('已填寫標的地址／坐落位置時，應渲染另開分頁的 Google 地圖連結並正確 URL 編碼', () => {
+        const addr = '台南市東區中華東路一段88號';
+        const expectedUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+        expect(buildGoogleMapsSearchUrl(addr)).toBe(expectedUrl);
+        expect(buildGoogleMapsSearchUrl('   ')).toBe('');
+
+        const houseHtml = decodeHtmlEntities(renderAllStepsHtml(makeValidHouseData(), 'house'));
+        expect(houseHtml).toContain(`href="${expectedUrl}"`);
+        expect(houseHtml).toContain('target="_blank"');
+        expect(houseHtml).toContain('rel="noopener noreferrer"');
+        expect(houseHtml).toContain('開啟 Google 地圖確認周邊 300 公尺設施');
+        expect(houseHtml).toContain(`標的地址：${addr}`);
+
+        const landHtml = decodeHtmlEntities(renderAllStepsHtml(makeValidLandData('建地'), 'land'));
+        expect(landHtml).toContain(`href="${expectedUrl}"`);
+        expect(landHtml).toContain(`坐落位置：${addr}`);
+
+        const parkingHtml = decodeHtmlEntities(renderAllStepsHtml(makeValidParkingData(), 'parking'));
+        expect(parkingHtml).toContain(`href="${expectedUrl}"`);
+        expect(parkingHtml).toContain(`標的位置：${addr}`);
+    });
+
+    it('尚未填寫地址時應顯示溫和提示而非空連結', () => {
+        const emptyHouse = createInitialState();
+        const html = renderAllStepsHtml(emptyHouse, 'house');
+        expect(html).not.toContain('https://www.google.com/maps/search/');
+        expect(html).toContain('請先於第一步填寫「標的地址」');
+
+        const emptyLand = { ...createInitialState(), propertyType: '農地' };
+        const landHtml = renderAllStepsHtml(emptyLand, 'land');
+        expect(landHtml).toContain('請先於第一步填寫「坐落位置」');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 9. Daily Version Logic (3-Hour Rule: V1.0 -> V1.1 within 3h, V2.0 -> V3.0 > 3h)
+// ---------------------------------------------------------------------------
+
+describe('9. 首頁每日更新版本號邏輯（3 小時內次版號 +0.1，超過 3 小時主版號 +1.0）', () => {
+    const t = (iso: string) => new Date(iso).getTime();
+
+    it('同一天（台灣時區）多次更新應依 3 小時門檻正確演進版本號', () => {
+        const dateKey = '2026-11-30';
+
+        // Single update -> V1.0
+        expect(
+            computeDailyVersionFromTimestamps([t('2026-11-30T09:00:00+08:00')], dateKey).tag
+        ).toBe('V1.0');
+
+        // Within 3 hours (including exact 3h boundary) -> V1.1, V1.2
+        expect(
+            computeDailyVersionFromTimestamps(
+                [t('2026-11-30T09:00:00+08:00'), t('2026-11-30T11:30:00+08:00')],
+                dateKey
+            ).tag
+        ).toBe('V1.1');
+
+        expect(
+            computeDailyVersionFromTimestamps(
+                [
+                    t('2026-11-30T09:00:00+08:00'),
+                    t('2026-11-30T11:00:00+08:00'),
+                    t('2026-11-30T14:00:00+08:00'), // exactly 3h after 11:00
+                ],
+                dateKey
+            ).tag
+        ).toBe('V1.2');
+
+        // Over 3 hours (> 3h) -> V2.0, then over 3 hours again -> V3.0
+        expect(
+            computeDailyVersionFromTimestamps(
+                [t('2026-11-30T09:00:00+08:00'), t('2026-11-30T12:01:00+08:00')],
+                dateKey
+            ).tag
+        ).toBe('V2.0');
+
+        expect(
+            computeDailyVersionFromTimestamps(
+                [
+                    t('2026-11-30T09:00:00+08:00'), // V1.0
+                    t('2026-11-30T10:30:00+08:00'), // V1.1 (+1.5h)
+                    t('2026-11-30T14:00:00+08:00'), // V2.0 (+3.5h)
+                    t('2026-11-30T15:00:00+08:00'), // V2.1 (+1.0h)
+                    t('2026-11-30T19:00:00+08:00'), // V3.0 (+4.0h)
+                ],
+                dateKey
+            ).tag
+        ).toBe('V3.0');
+    });
+
+    it('computeNextDailyVersion 應於跨日後歸零為 V1.0，並於同日依 3 小時門檻遞增', () => {
+        const s1 = computeNextDailyVersion(null, t('2026-11-30T09:00:00+08:00'));
+        expect(formatVersionTag(s1.major, s1.minor)).toBe('V1.0');
+
+        // Debounce within 30s does not double-bump
+        const sDebounced = computeNextDailyVersion(s1, t('2026-11-30T09:00:10+08:00'));
+        expect(formatVersionTag(sDebounced.major, sDebounced.minor)).toBe('V1.0');
+
+        // +1h -> V1.1
+        const s2 = computeNextDailyVersion(s1, t('2026-11-30T10:00:00+08:00'));
+        expect(formatVersionTag(s2.major, s2.minor)).toBe('V1.1');
+
+        // +3.5h -> V2.0
+        const s3 = computeNextDailyVersion(s2, t('2026-11-30T13:30:00+08:00'));
+        expect(formatVersionTag(s3.major, s3.minor)).toBe('V2.0');
+
+        // +4h -> V3.0
+        const s4 = computeNextDailyVersion(s3, t('2026-11-30T17:30:00+08:00'));
+        expect(formatVersionTag(s4.major, s4.minor)).toBe('V3.0');
+
+        // Next Taiwan calendar day -> resets to V1.0
+        const nextDay = computeNextDailyVersion(s4, t('2026-12-01T00:05:00+08:00'));
+        expect(formatVersionTag(nextDay.major, nextDay.minor)).toBe('V1.0');
+        expect(formatSystemLastUpdated(new Date('2026-12-01T00:05:00+08:00'), 'V1.0')).toBe(
+            '系統於 115 年 12 月 01 日更新 V1.0'
+        );
+    });
+});
+

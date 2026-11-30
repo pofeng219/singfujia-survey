@@ -1,20 +1,82 @@
-
+import fs from 'node:fs'
+import path from 'node:path'
+import { execSync } from 'node:child_process'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import {
+  computeDailyVersionFromTimestamps,
+  computeNextDailyVersion,
+  formatSystemLastUpdated,
+  formatVersionTag,
+  getTaiwanDateParts,
+  type DailyVersionState,
+} from './utils/dailyVersion'
 
-const getTaiwanBuildDateLabel = (): string => {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Taipei',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  const parts = formatter.formatToParts(new Date())
-  const year = Number(parts.find((p) => p.type === 'year')?.value ?? new Date().getFullYear())
-  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
-  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
-  const rocYear = year - 1911
-  return `系統於 ${rocYear} 年 ${month} 月 ${day} 日更新`
+const VERSION_STATE_FILE = path.resolve(process.cwd(), 'build-version.json')
+
+const readLocalVersionState = (): DailyVersionState | null => {
+  try {
+    if (!fs.existsSync(VERSION_STATE_FILE)) return null
+    const parsed = JSON.parse(fs.readFileSync(VERSION_STATE_FILE, 'utf-8'))
+    if (
+      parsed &&
+      typeof parsed.dateKey === 'string' &&
+      typeof parsed.major === 'number' &&
+      typeof parsed.minor === 'number' &&
+      typeof parsed.lastUpdatedAt === 'number'
+    ) {
+      return parsed as DailyVersionState
+    }
+  } catch {
+    // Ignore corrupt or unreadable local state file
+  }
+  return null
+}
+
+const getGitCommitTimestampsMs = (): number[] | null => {
+  try {
+    const out = execSync('git log --format=%ct -n 50', {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      encoding: 'utf-8',
+    })
+    return out
+      .split('\n')
+      .map((line) => Number(line.trim()) * 1000)
+      .filter((ts) => Number.isFinite(ts) && ts > 0)
+  } catch {
+    return null
+  }
+}
+
+const getTaiwanBuildDateLabel = (command: 'build' | 'serve'): string => {
+  const now = new Date()
+  const nowMs = now.getTime()
+  const { dateKey } = getTaiwanDateParts(now)
+
+  // Prefer Git commit history (stateless & accurate on Vercel/GitHub deployments)
+  const gitTimestamps = getGitCommitTimestampsMs()
+  if (gitTimestamps !== null) {
+    const { tag } = computeDailyVersionFromTimestamps(gitTimestamps, dateKey)
+    return formatSystemLastUpdated(now, tag)
+  }
+
+  // Fallback for non-Git workspaces: track build timestamps locally in build-version.json
+  const prevState = readLocalVersionState()
+  if (command === 'build') {
+    const nextState = computeNextDailyVersion(prevState, nowMs)
+    try {
+      fs.writeFileSync(VERSION_STATE_FILE, `${JSON.stringify(nextState, null, 2)}\n`, 'utf-8')
+    } catch {
+      // Ignore write failures in read-only environments
+    }
+    return formatSystemLastUpdated(now, formatVersionTag(nextState.major, nextState.minor))
+  }
+
+  const activeTag =
+    prevState && prevState.dateKey === dateKey
+      ? formatVersionTag(prevState.major, prevState.minor)
+      : formatVersionTag(1, 0)
+  return formatSystemLastUpdated(now, activeTag)
 }
 
 const getBuildId = (): string => {
@@ -44,10 +106,10 @@ const emitVersionJsonPlugin = (buildId: string): Plugin => ({
 })
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), emitVersionJsonPlugin(APP_BUILD_ID)],
   define: {
-    __SYSTEM_LAST_UPDATED__: JSON.stringify(getTaiwanBuildDateLabel()),
+    __SYSTEM_LAST_UPDATED__: JSON.stringify(getTaiwanBuildDateLabel(command)),
     __APP_BUILD_ID__: JSON.stringify(APP_BUILD_ID),
   },
   server: {
@@ -55,4 +117,4 @@ export default defineConfig({
     host: '0.0.0.0',
     strictPort: true,
   },
-})
+}))

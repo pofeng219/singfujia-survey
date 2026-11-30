@@ -72,6 +72,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 highlightedId={highlightedField} 
                 warningText="※內政部於 104 年 10 月新版不動產說明書中，房仲業者須對於受託銷售之不動產，應調查周邊半徑 300 公尺範圍內之重要環境設施"
                 status={getStatus('section-q16')}
+                type={type}
             />
 
             {/* Notes */}
