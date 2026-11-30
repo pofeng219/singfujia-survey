@@ -14,6 +14,7 @@ import { useAuth } from './AuthContext';
 import { useParkingLogic } from '../hooks/useParkingLogic';
 import { useSurveyDrafts, isDataDirty, formatSavedTime } from '../hooks/useSurveyDrafts';
 import { useSurveyExport } from '../hooks/useSurveyExport';
+import { isTextEditableElement } from '../hooks/useMobileKeyboard';
 
 interface ErrorBoundaryProps {
     children?: ReactNode;
@@ -46,9 +47,10 @@ interface SurveyFormProps {
     onBack: () => void;
     isDarkMode: boolean;
     toggleTheme: () => void;
+    isMobileKeyboardOpen?: boolean;
 }
 
-export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode, toggleTheme }) => {
+export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode, toggleTheme, isMobileKeyboardOpen = false }) => {
     const { user } = useAuth();
     const mode = useInterface();
     const isStandard = mode === 'standard';
@@ -171,6 +173,72 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         return () => {
             if (scrollContainer) {
                 scrollContainer.removeEventListener('scroll', handleScroll);
+            }
+        };
+    }, []);
+
+    // Auto-scroll focused text inputs cleanly into view on mobile (especially iOS Safari)
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const container = formScrollRef.current;
+        if (!container) return;
+
+        let timer1: number | null = null;
+        let timer2: number | null = null;
+
+        const scrollTargetIntoView = (el: HTMLElement) => {
+            if (window.innerWidth >= 1024 || !container.contains(el)) return;
+            const containerRect = container.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            if (containerRect.height <= 0) return;
+
+            const targetTopInContainer = Math.min(96, Math.max(24, containerRect.height * 0.28));
+            const delta = elRect.top - containerRect.top - targetTopInContainer;
+            const isComfortablyVisible =
+                elRect.top >= containerRect.top + 16 &&
+                elRect.bottom <= containerRect.bottom - 24;
+
+            if (!isComfortablyVisible || Math.abs(delta) > 40) {
+                container.scrollTo({
+                    top: Math.max(0, container.scrollTop + delta),
+                    behavior: 'smooth',
+                });
+            }
+        };
+
+        const scheduleScroll = (el: HTMLElement) => {
+            if (timer1 !== null) window.clearTimeout(timer1);
+            if (timer2 !== null) window.clearTimeout(timer2);
+            timer1 = window.setTimeout(() => scrollTargetIntoView(el), 80);
+            timer2 = window.setTimeout(() => scrollTargetIntoView(el), 320);
+        };
+
+        const handleFocusIn = (e: FocusEvent) => {
+            if (window.innerWidth >= 1024) return;
+            if (!isTextEditableElement(e.target)) return;
+            scheduleScroll(e.target);
+        };
+
+        const handleViewportResize = () => {
+            if (window.innerWidth >= 1024) return;
+            const active = document.activeElement;
+            if (isTextEditableElement(active) && container.contains(active)) {
+                scrollTargetIntoView(active);
+            }
+        };
+
+        container.addEventListener('focusin', handleFocusIn);
+        const vv = window.visualViewport;
+        if (vv) {
+            vv.addEventListener('resize', handleViewportResize);
+        }
+
+        return () => {
+            if (timer1 !== null) window.clearTimeout(timer1);
+            if (timer2 !== null) window.clearTimeout(timer2);
+            container.removeEventListener('focusin', handleFocusIn);
+            if (vv) {
+                vv.removeEventListener('resize', handleViewportResize);
             }
         };
     }, []);
@@ -384,9 +452,9 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
             <ImagePreviewModal isOpen={showImageModal} imageUrls={generatedImage} onClose={() => setShowImageModal(false)} />
             <ExportSuccessModal isOpen={showExportSuccessModal} onConfirm={() => { performReset(); setShowExportSuccessModal(false); }} onCancel={() => setShowExportSuccessModal(false)} />
 
-            <div className={`w-full lg:w-[600px] bg-slate-50 dark:bg-slate-950 shadow-2xl flex flex-col no-print z-40 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 absolute inset-0 lg:relative pb-[6rem] lg:pb-0 ${mobileTab === 'edit' ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-full lg:translate-x-0 lg:opacity-100 opacity-0 pointer-events-none lg:pointer-events-auto'}`}>
+            <div className={`w-full lg:w-[600px] bg-slate-50 dark:bg-slate-950 shadow-2xl flex flex-col no-print z-40 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 absolute inset-0 lg:relative ${isMobileKeyboardOpen ? 'pb-0' : 'pb-[6rem]'} lg:pb-0 ${mobileTab === 'edit' ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-full lg:translate-x-0 lg:opacity-100 opacity-0 pointer-events-none lg:pointer-events-auto'}`}>
                 {/* Top Action Bar */}
-                <div className={`${themeBg} absolute top-0 left-0 right-0 flex flex-col shadow-md z-50 transition-transform duration-300 ${scrollDirection === 'down' ? '-translate-y-[calc(100%-8px)] opacity-90' : 'translate-y-0 opacity-100'}`}>
+                <div className={`${themeBg} absolute top-0 left-0 right-0 flex flex-col shadow-md z-50 transition-transform duration-300 ${isMobileKeyboardOpen ? '-translate-y-full pointer-events-none lg:translate-y-0 lg:pointer-events-auto' : (scrollDirection === 'down' ? '-translate-y-[calc(100%-8px)] opacity-90' : 'translate-y-0 opacity-100')}`}>
                     <div className="flex justify-between items-center w-full gap-2 p-3 md:p-4">
                         <button type="button" onClick={handleBackHome} className="bg-yellow-300 text-slate-900 border-b-[3px] border-yellow-500 px-3 md:px-4 py-2 rounded-xl hover:bg-yellow-400 transition-all duration-150 active:border-b-0 active:translate-y-[3px] flex items-center justify-center gap-1 shadow-sm dark:bg-yellow-600 dark:text-white dark:border-yellow-800 shrink-0">
                             <ArrowLeft className="w-5 h-5" strokeWidth={2.5} />
@@ -431,7 +499,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 </div>
 
                 <div className="relative flex-grow flex flex-col min-h-0">
-                    <div ref={formScrollRef} className="flex-grow overflow-y-auto min-h-0 px-4 pb-8 pt-[84px] md:px-6 md:pb-8 md:pt-[92px] space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300">
+                    <div ref={formScrollRef} className={`flex-grow overflow-y-auto min-h-0 px-4 ${isMobileKeyboardOpen ? 'pb-40 lg:pb-8' : 'pb-8'} pt-[84px] md:px-6 md:pt-[92px] space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300`}>
                         <ErrorBoundary>
                             {activeStep === 1 && <Step1 {...stepProps} />}
                             {activeStep === 2 && <Step2 {...stepProps} />}
@@ -487,7 +555,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     </div>
 
                     {/* Scroll To Top Button */}
-                    {showScrollTop && (!isMobile || mobileTab === 'edit') && !exporting && (
+                    {showScrollTop && (!isMobile || mobileTab === 'edit') && !exporting && !isMobileKeyboardOpen && (
                         <button
                             type="button"
                             onClick={scrollToTop}
@@ -512,7 +580,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     )}
                 </div>
 
-                <div className="px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 flex flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto">
+                <div className={`px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 ${isMobileKeyboardOpen ? 'hidden lg:flex' : 'flex'} flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto`}>
                     <div className={`flex items-center justify-end px-0.5 ${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold`}>
                         {lastSavedAt ? (
                             <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
@@ -553,7 +621,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 </div>
             </div>
 
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 flex justify-around items-center pb-safe pt-1 z-50 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)] dark:bg-slate-900 dark:border-slate-800">
+            <div className={`lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 ${isMobileKeyboardOpen ? 'hidden' : 'flex'} justify-around items-center pb-safe pt-1 z-50 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)] dark:bg-slate-900 dark:border-slate-800`}>
                 <button onClick={() => setMobileTab('edit')} className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'edit' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}>
                     <Edit3 className={`w-6 h-6 mb-1 ${mobileTab === 'edit' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'edit' ? 2.5 : 2} />
                     <span className="text-lg font-black">填寫資料</span>

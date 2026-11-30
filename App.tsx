@@ -14,6 +14,7 @@ import {
     cleanupVersionQueryParam,
     clearStaleBrowserCaches,
 } from './utils/versionCheck';
+import { useMobileKeyboard } from './hooks/useMobileKeyboard';
 
 const TopAuthBar = () => {
     const { user, loading, login, logout } = useAuth();
@@ -51,6 +52,7 @@ const AppContent = () => {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
     const systemTypeRef = useRef<SurveyType | null>(null);
+    const { isMobileKeyboardOpen } = useMobileKeyboard();
 
     useEffect(() => {
         systemTypeRef.current = systemType;
@@ -182,9 +184,14 @@ const AppContent = () => {
         </div>
     ) : null;
 
+    const viewportContainerStyle = {
+        height: 'var(--app-vh, 100dvh)',
+        marginTop: 'var(--app-vv-top, 0px)',
+    };
+
     if (!interfaceMode) {
         return (
-            <div className="flex flex-col h-[100dvh]">
+            <div className="flex flex-col" style={viewportContainerStyle}>
                 <TopAuthBar />
                 {updateBanner}
                 <div className="flex-1 overflow-hidden">
@@ -196,7 +203,7 @@ const AppContent = () => {
 
     if (!systemType) {
         return (
-            <div className="flex flex-col h-[100dvh]">
+            <div className="flex flex-col" style={viewportContainerStyle}>
                 <TopAuthBar />
                 {updateBanner}
                 <div className="flex-1 overflow-hidden">
@@ -209,9 +216,11 @@ const AppContent = () => {
     }
 
     return (
-        <div className="flex flex-col h-[100dvh]">
-            <TopAuthBar />
-            {updateBanner}
+        <div className="flex flex-col" style={viewportContainerStyle}>
+            <div className={isMobileKeyboardOpen ? 'hidden lg:block' : ''}>
+                <TopAuthBar />
+                {updateBanner}
+            </div>
             <div className="flex-1 overflow-hidden relative">
                 <InterfaceContext.Provider value={interfaceMode}>
                     <SurveyForm 
@@ -219,7 +228,8 @@ const AppContent = () => {
                         type={systemType} 
                         onBack={() => setSystemType(null)} 
                         isDarkMode={isDarkMode} 
-                        toggleTheme={toggleTheme} 
+                        toggleTheme={toggleTheme}
+                        isMobileKeyboardOpen={isMobileKeyboardOpen}
                     />
                 </InterfaceContext.Provider>
             </div>

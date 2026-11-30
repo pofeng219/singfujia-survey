@@ -1,0 +1,142 @@
+import { useState, useEffect, useRef } from 'react';
+
+const MOBILE_BREAKPOINT = 1024;
+const KEYBOARD_HEIGHT_DROP_THRESHOLD = 120;
+const KEYBOARD_DISMISS_THRESHOLD = 80;
+const BLUR_DEBOUNCE_MS = 120;
+
+const NON_TEXT_INPUT_TYPES = new Set([
+    'button',
+    'checkbox',
+    'color',
+    'file',
+    'hidden',
+    'image',
+    'radio',
+    'range',
+    'reset',
+    'submit',
+]);
+
+export const isTextEditableElement = (target: EventTarget | null): target is HTMLElement => {
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable) return true;
+    if (target instanceof HTMLTextAreaElement) {
+        return !target.readOnly && !target.disabled;
+    }
+    if (target instanceof HTMLInputElement) {
+        if (target.readOnly || target.disabled) return false;
+        const inputType = (target.type || 'text').toLowerCase();
+        return !NON_TEXT_INPUT_TYPES.has(inputType);
+    }
+    return false;
+};
+
+/**
+ * Tracks mobile virtual keyboard visibility and synchronizes `--app-vh` / `--app-vv-top`
+ * CSS custom properties with `window.visualViewport` so iOS Safari (where `100dvh` does not
+ * shrink when the software keyboard opens) keeps the active input cleanly visible.
+ */
+export const useMobileKeyboard = () => {
+    const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
+    const blurTimerRef = useRef<number | null>(null);
+    const wasViewportShrunkRef = useRef(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+        const rootStyle = document.documentElement.style;
+
+        const clearViewportVars = () => {
+            rootStyle.removeProperty('--app-vh');
+            rootStyle.removeProperty('--app-vv-top');
+        };
+
+        const syncVisualViewport = () => {
+            if (window.innerWidth >= MOBILE_BREAKPOINT) {
+                clearViewportVars();
+                wasViewportShrunkRef.current = false;
+                setIsMobileKeyboardOpen(false);
+                return;
+            }
+
+            const vv = window.visualViewport;
+            if (!vv) {
+                clearViewportVars();
+                return;
+            }
+
+            const vh = Math.round(vv.height);
+            const heightDrop = window.innerHeight - vv.height;
+            const maxOffset = Math.max(0, window.innerHeight - vv.height);
+            const safeOffsetTop = Math.round(Math.max(0, Math.min(vv.offsetTop, maxOffset)));
+
+            rootStyle.setProperty('--app-vh', `${vh}px`);
+            rootStyle.setProperty('--app-vv-top', `${safeOffsetTop}px`);
+
+            if (heightDrop > KEYBOARD_HEIGHT_DROP_THRESHOLD) {
+                wasViewportShrunkRef.current = true;
+                if (isTextEditableElement(document.activeElement)) {
+                    setIsMobileKeyboardOpen(true);
+                }
+            } else if (wasViewportShrunkRef.current && heightDrop < KEYBOARD_DISMISS_THRESHOLD) {
+                // User dismissed the iOS keyboard via the native hide-keyboard icon
+                wasViewportShrunkRef.current = false;
+                setIsMobileKeyboardOpen(false);
+            }
+        };
+
+        const handleFocusIn = (e: FocusEvent) => {
+            if (window.innerWidth >= MOBILE_BREAKPOINT) return;
+            if (!isTextEditableElement(e.target)) return;
+
+            if (blurTimerRef.current !== null) {
+                window.clearTimeout(blurTimerRef.current);
+                blurTimerRef.current = null;
+            }
+            setIsMobileKeyboardOpen(true);
+            syncVisualViewport();
+        };
+
+        const handleFocusOut = () => {
+            if (blurTimerRef.current !== null) {
+                window.clearTimeout(blurTimerRef.current);
+            }
+            blurTimerRef.current = window.setTimeout(() => {
+                blurTimerRef.current = null;
+                if (!isTextEditableElement(document.activeElement)) {
+                    wasViewportShrunkRef.current = false;
+                    setIsMobileKeyboardOpen(false);
+                }
+            }, BLUR_DEBOUNCE_MS);
+        };
+
+        syncVisualViewport();
+
+        document.addEventListener('focusin', handleFocusIn, true);
+        document.addEventListener('focusout', handleFocusOut, true);
+        window.addEventListener('resize', syncVisualViewport);
+
+        const vv = window.visualViewport;
+        if (vv) {
+            vv.addEventListener('resize', syncVisualViewport);
+            vv.addEventListener('scroll', syncVisualViewport);
+        }
+
+        return () => {
+            if (blurTimerRef.current !== null) {
+                window.clearTimeout(blurTimerRef.current);
+            }
+            document.removeEventListener('focusin', handleFocusIn, true);
+            document.removeEventListener('focusout', handleFocusOut, true);
+            window.removeEventListener('resize', syncVisualViewport);
+            if (vv) {
+                vv.removeEventListener('resize', syncVisualViewport);
+                vv.removeEventListener('scroll', syncVisualViewport);
+            }
+            clearViewportVars();
+        };
+    }, []);
+
+    return { isMobileKeyboardOpen };
+};
