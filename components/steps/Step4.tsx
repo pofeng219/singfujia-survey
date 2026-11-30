@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { ImageIcon } from 'lucide-react';
-import { SurveyData } from '../../types';
 import { 
     SurveySection, SubItemHighlight, DetailInput, 
-    AccordionRadio, QuestionBlock, SignaturePad,
-    SectionStatus, ImageModal
+    AccordionRadio, QuestionBlock, SignaturePad, ImageModal
 } from '../SharedUI';
 import { EnvironmentSection, LandQuestionsGroup, BuildingLandAccessSection } from '../ComplexSections';
-import { StepProps, StepContainer } from './StepShared';
+import { StepProps, StepContainer, useSectionStatus } from './StepShared';
 
-export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, type, highlightedField, themeText }) => {
+export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, type, highlightedField, themeText, sectionErrorIds }) => {
     const [showHomicideGuide, setShowHomicideGuide] = useState(false);
+    const getStatus = useSectionStatus(data, type, sectionErrorIds);
     
     // Factory logic variables
     const isHiRise = (data.propertyType === "立體化廠辦大樓");
@@ -25,111 +24,6 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
     let noteNum = envNum + 1;
     let sigNum = noteNum + 1;
 
-    const hasText = (v?: string) => !!(v && v.trim());
-
-    // --- Status Logic Helpers for Step 4 ---
-    const getAccessStatus = (): SectionStatus => {
-        const isHouse = type === 'house';
-        const accessKey = isHouse ? 'q14_access' : 'land_q2_access';
-        const abnormalDescKey = isHouse ? 'q14_abnormalDesc' : 'land_q2_access_desc';
-        const ownerKey = isHouse ? 'q14_ownership' : 'land_q2_owner';
-        const protectionKey = isHouse ? 'q14_protection' : 'land_q2_protection';
-        const materialKey = isHouse ? 'q14_roadMaterial' : 'land_q2_material';
-        const roadWidthKey = isHouse ? 'q14_roadWidth' : 'land_q2_roadWidth';
-        const sectionKey = isHouse ? 'q14_section' : 'land_q2_access_section';
-        const numberKey = isHouse ? 'q14_number' : 'land_q2_access_number';
-        const buildingLineKey = isHouse ? 'q14_buildingLine' : 'land_q2_buildingLine';
-        const ditchKey = isHouse ? 'q14_ditch' : 'land_q2_ditch';
-        
-        const accessVal = data[accessKey as keyof SurveyData] as string;
-        
-        if (!accessVal) return 'incomplete';
-        
-        if (accessVal.includes('順暢')) {
-            if (!data[ownerKey as keyof SurveyData]) return 'incomplete';
-            if (!data[protectionKey as keyof SurveyData]) return 'incomplete';
-            
-            const protectionVal = data[protectionKey as keyof SurveyData] as string;
-            const needsDesc = ['分管協議約定', '取得地主同意書', '法院判決通行', '現狀通行／既成道路', '現況未明／無保障'].includes(protectionVal);
-            const protectionDescKey = isHouse ? 'q14_protectionDesc' : 'land_q2_protectionDesc';
-            if (needsDesc && !hasText(data[protectionDescKey as keyof SurveyData] as string)) return 'incomplete';
-            
-            // Land Numbers
-            if (!hasText(data[sectionKey as keyof SurveyData] as string) || !hasText(data[numberKey as keyof SurveyData] as string)) return 'incomplete';
-
-            if (type === 'land') {
-                if (!data[materialKey as keyof SurveyData]) return 'incomplete';
-                if (data[materialKey as keyof SurveyData] === '其他未列項目' && !hasText(data.land_q2_material_other)) return 'incomplete';
-            }
-            if (!hasText(data[roadWidthKey as keyof SurveyData] as string)) return 'incomplete';
-
-            if (type === 'land') {
-                const hideBuildingLine = data.propertyType === '農地';
-                const hideDitch = false;
-                const buildingLineOtherKey = isHouse ? 'q14_buildingLineOther' : 'land_q2_buildingLine_other';
-                if (!hideBuildingLine) {
-                    if (!data[buildingLineKey as keyof SurveyData]) return 'incomplete';
-                    if (data[buildingLineKey as keyof SurveyData] === '其他未列項目' && !hasText(data[buildingLineOtherKey as keyof SurveyData] as string)) return 'incomplete';
-                }
-                if (!hideDitch && !data[ditchKey as keyof SurveyData]) return 'incomplete';
-            }
-        } else if (accessVal.includes('受限') || accessVal === '其他未列項目' || accessVal.includes('袋地')) {
-            if (!hasText(data[abnormalDescKey as keyof SurveyData] as string)) return 'incomplete';
-        }
-        
-        return 'complete';
-    };
-
-    const getLandQ3Status = (): SectionStatus => {
-        if (!data.land_q3_survey) return 'incomplete';
-        if (data.land_q3_survey === '是' && (!hasText(data.land_q3_survey_detail) || !hasText(data.land_q3_survey_date))) return 'incomplete';
-        if (data.land_q3_survey === '待查證' && !hasText(data.land_q3_survey_other)) return 'incomplete';
-        if (!data.land_q3_dispute) return 'incomplete';
-        if (data.land_q3_dispute === '是' && !hasText(data.land_q3_dispute_desc)) return 'incomplete';
-        if (data.land_q3_dispute === '待查證' && !hasText(data.land_q3_dispute_other)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getLandQ4Status = (): SectionStatus => {
-        if (!data.land_q4_expro) return 'incomplete';
-        if ((data.land_q4_expro === '是' || data.land_q4_expro === '待查證') && !hasText(data.land_q4_expro_other)) return 'incomplete';
-        if (!data.land_q4_resurvey) return 'incomplete';
-        if ((data.land_q4_resurvey === '是' || data.land_q4_resurvey === '待查證') && !hasText(data.land_q4_resurvey_other)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getSoilStatus = (): SectionStatus => {
-        if (!data.soil_q1_status) return 'incomplete';
-        if ((data.soil_q1_status === '有' || data.soil_q1_status === '待查證') && !hasText(data.soil_q1_desc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getEnvStatus = (): SectionStatus => {
-        if (!data.q16_noFacilities) {
-            if ((!data.q16_items || data.q16_items.length === 0) && !data.q16_hasOther) return 'incomplete';
-            if (data.q16_hasOther && !hasText(data.q16_other)) return 'incomplete';
-        }
-
-        if (!data.q16_2_noFacilities) {
-            if ((!data.q16_2_items || data.q16_2_items.length === 0) && !data.q16_2_hasOther) return 'incomplete';
-            if (data.q16_2_hasOther && !hasText(data.q16_2_other)) return 'incomplete';
-        }
-
-        return 'complete';
-    };
-
-    const getNotesStatus = (): SectionStatus => {
-        const issueKey = type === 'land' ? 'land_q8_special' : 'q17_issue';
-        const descKey = type === 'land' ? 'land_q8_special_desc' : 'q17_desc';
-        if (!data[issueKey]) return 'incomplete';
-        if ((data[issueKey] === '是' || data[issueKey] === '待查證') && !hasText(data[descKey] as string)) return 'incomplete';
-        if (type !== 'land' && type !== 'parking') {
-            if (!data.q17_homicide) return 'incomplete';
-            if ((data.q17_homicide === '有' || data.q17_homicide === '是' || data.q17_homicide === '待查證') && !hasText(data.q17_homicide_desc)) return 'incomplete';
-        }
-        return 'complete';
-    };
-
     return (
         <StepContainer title={type === 'land' ? '第四步：環境／其他' : '第四步：外觀／環境'} type={type} themeText={themeText}>
             {/* Access Section */}
@@ -140,7 +34,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 id={type === 'house' ? "section-q14" : "section-land-q2"}
                 highlightedId={highlightedField}
                 type={type}
-                status={getAccessStatus()}
+                status={getStatus(type === 'house' ? 'section-q14' : 'section-land-q2')}
             />
 
             {/* Factory Land Details (Q3/Q4) */}
@@ -151,14 +45,14 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                     ids={{ q3: "section-land-q3", q4: "section-land-q4" }}
                     highlightedId={highlightedField}
                     hideQ2={true}
-                    statusQ3={getLandQ3Status()}
-                    statusQ4={getLandQ4Status()}
+                    statusQ3={getStatus('section-land-q3')}
+                    statusQ4={getStatus('section-land-q4')}
                  />
             )}
 
             {/* Soil */}
             {(type === 'land' || (type === 'factory' && !hideSoil)) && (
-                 <SurveySection id="section-soil" highlighted={highlightedField === 'section-soil'} title={type === 'land' ? "9. 土壤與地下掩埋物現況" : `${soilNum}. 土壤與地下掩埋物現況`} status={getSoilStatus()}> 
+                 <SurveySection id="section-soil" highlighted={highlightedField === 'section-soil'} title={type === 'land' ? "9. 土壤與地下掩埋物現況" : `${soilNum}. 土壤與地下掩埋物現況`} status={getStatus('section-soil')}> 
                     <QuestionBlock>
                         <p className="dynamic-text-h2 font-black text-slate-700 mb-6 dark:text-slate-200">土壤污染與地下掩埋物現況</p>
                         <AccordionRadio 
@@ -177,7 +71,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 title={type === 'house' ? "11. 重要環境設施與常見環境抗性設施" : (type === 'land' ? "10. 重要環境設施與常見環境抗性設施" : `${envNum}. 重要環境設施與常見環境抗性設施`)} 
                 highlightedId={highlightedField} 
                 warningText="※內政部於 104 年 10 月新版不動產說明書中，房仲業者須對於受託銷售之不動產，應調查周邊半徑 300 公尺範圍內之重要環境設施"
-                status={getEnvStatus()}
+                status={getStatus('section-q16')}
             />
 
             {/* Notes */}
@@ -185,7 +79,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 id="section-q17" 
                 highlighted={highlightedField === 'section-q17'} 
                 title={type === 'house' ? "12. 本案與社區特殊或影響交易事項" : (type === 'land' ? "11. 本案或周圍特殊或影響交易事項" : `${noteNum}. 本案與社區特殊或影響交易事項`)} 
-                status={getNotesStatus()}
+                status={getStatus('section-q17')}
             >
                 <ImageModal 
                     isOpen={showHomicideGuide} 

@@ -15,6 +15,7 @@ export interface EnvCategory {
 }
 
 export interface SurveyData {
+    schemaVersion?: number;
     caseName: string;
     storeName: string;
     agentName: string;

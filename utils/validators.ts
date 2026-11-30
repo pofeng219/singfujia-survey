@@ -677,3 +677,25 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
 
     return v.getErrors();
 };
+
+/**
+ * Returns the set of field/section IDs that currently have validation errors.
+ * Used as the Single Source of Truth for every section's red/green completion lamp.
+ */
+export const getSectionErrorIds = (d: SurveyData, type: SurveyType): Set<string> => {
+    const errors = validateForm(d, type);
+    return new Set(errors.map(err => err.id));
+};
+
+/**
+ * Derives a section's completion status ('complete' | 'incomplete') directly from
+ * the validation error ID set. Accepts one or more IDs (e.g. a wrapper section that
+ * contains a nested validated block such as 'section-access' + 'section-propertyType').
+ */
+export const getSectionStatus = (
+    errorIds: ReadonlySet<string>,
+    ...sectionIds: string[]
+): 'complete' | 'incomplete' => {
+    return sectionIds.some(id => errorIds.has(id)) ? 'incomplete' : 'complete';
+};
+

@@ -6,17 +6,17 @@ import {
 } from '../../constants';
 import { 
     CheckBox, SurveySection, SubItemHighlight, DetailInput, InlineWarning, 
-    AccordionRadio, QuestionBlock, BooleanReveal, SectionStatus, ImageModal
+    AccordionRadio, QuestionBlock, BooleanReveal, ImageModal
 } from '../SharedUI';
 import { UtilitiesSection, ParkingSection, LandQuestionsGroup } from '../ComplexSections';
-import { StepProps, StepContainer } from './StepShared';
+import { StepProps, StepContainer, useSectionStatus } from './StepShared';
 
-export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, type, highlightedField, themeText, parkingLogic }) => {
+export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, type, highlightedField, themeText, parkingLogic, sectionErrorIds }) => {
     
     // Check if property type belongs to Group A
     const isGroupA = GROUP_A_TYPES.includes(data.propertyType);
+    const getStatus = useSectionStatus(data, type, sectionErrorIds);
 
-    // --- Status Logic Helpers ---
     const [showMeasurementGuide, setShowMeasurementGuide] = useState(false);
     const [showLeakageGuide, setShowLeakageGuide] = useState(false);
     const [showLeakageGuide1, setShowLeakageGuide1] = useState(false);
@@ -26,174 +26,6 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
     const [showTiltGuide, setShowTiltGuide] = useState(false);
     const [showOccupyGuide, setShowOccupyGuide] = useState(false);
 
-    const hasText = (v?: string) => !!(v && v.trim());
-
-    const getQ1Status = (): SectionStatus => {
-        if (!data.q1_hasExt) return 'incomplete';
-        if (data.q1_hasExt === '是') {
-            const hasItems = data.q1_items && data.q1_items.length > 0;
-            if (!hasItems && !data.q1_hasOther) return 'incomplete';
-            if (data.q1_hasOther && !hasText(data.q1_other)) return 'incomplete';
-        }
-        if (!data.q2_hasOccupancy) return 'incomplete';
-        if (data.q2_hasOccupancy !== '否' && data.q2_hasOccupancy !== '無' && !hasText(data.q2_desc)) return 'incomplete';
-        if (!data.q2_other_occupancy) return 'incomplete';
-        if (data.q2_other_occupancy !== '否' && data.q2_other_occupancy !== '無' && !hasText(data.q2_other_occupancy_desc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getQ6Status = (): SectionStatus => {
-        if (!data.q6_hasIssue) return 'incomplete';
-        const q6Issue = data.q6_hasIssue && data.q6_hasIssue !== '相符 (無明顯差異)' && data.q6_hasIssue !== '實測相符';
-        if (q6Issue && !hasText(data.q6_desc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getQ3Status = (): SectionStatus => {
-        if (!data.q3_hasLeak && !data.q3_ceilingWrapped) return 'incomplete';
-        if (data.q3_hasLeak === '是' && !data.q3_ceilingWrapped) {
-            if (!data.q3_leakType) return 'incomplete';
-            if (!data.q3_leakType.includes('全屋天花板包覆')) {
-                const hasLocations = data.q3_locations && data.q3_locations.length > 0;
-                if (!hasLocations && !data.q3_hasOther && !data.q3_suspected) return 'incomplete';
-                if (data.q3_hasOther && !hasText(data.q3_other)) return 'incomplete';
-                if (data.q3_suspected && !hasText(data.q3_suspectedDesc)) return 'incomplete';
-            }
-        }
-        if (!data.q3_repairHistory) return 'incomplete';
-        if (data.q3_repairHistory === '有修繕紀錄' && !hasText(data.q3_repairDesc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getQ4Status = (): SectionStatus => {
-        if (!data.q4_hasIssue && !data.q4_ceilingWrapped) return 'incomplete';
-        if (data.q4_hasIssue === '是' && !data.q4_ceilingWrapped) {
-            const hasItems = data.q4_items && data.q4_items.length > 0;
-            if (!hasItems && !data.q4_hasOther && !data.q4_suspected) return 'incomplete';
-            if (data.q4_hasOther && !hasText(data.q4_otherDesc)) return 'incomplete';
-            if (data.q4_suspected && !hasText(data.q4_suspectedDesc)) return 'incomplete';
-        }
-        if (!data.q5_hasTilt) return 'incomplete';
-        if (data.q5_hasTilt === '是' && !hasText(data.q5_desc)) return 'incomplete';
-        if ((data.q5_hasTilt === '待查證' || data.q5_hasTilt === '待查證（待測量）' || data.q5_hasTilt === '疑似') && !hasText(data.q5_suspectedDesc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getQ7Status = (): SectionStatus => {
-        if (!data.q7_gasType) return 'incomplete';
-        if (!data.q7_hasIssue) return 'incomplete';
-        if (data.q7_hasIssue === '是') {
-            if ((!data.q7_items || data.q7_items.length === 0) && !data.q7_hasOther) return 'incomplete';
-            if (data.q7_hasOther && !hasText(data.q7_otherDesc)) return 'incomplete';
-        }
-        if (isGroupA) {
-            if (!data.house_solar_status) return 'incomplete';
-            if (!data.water_booster) return 'incomplete';
-            if ((data.water_booster === '有' || data.water_booster === '有設置') && (!data.water_booster_items || data.water_booster_items.length === 0)) return 'incomplete';
-        }
-        return 'complete';
-    };
-
-    const getLandQ1Status = (): SectionStatus => {
-        if (!data.land_q1_elec) return 'incomplete';
-        if (data.land_q1_elec === '是') {
-             if (!data.land_q1_elec_detail) return 'incomplete';
-             if (data.land_q1_elec_detail === '其他未列項目' && !hasText(data.land_q1_elec_detail_other)) return 'incomplete';
-        }
-        if (data.land_q1_elec === '其他未列項目' && !hasText(data.land_q1_elec_other)) return 'incomplete';
-        if (!data.land_q1_water) return 'incomplete';
-        if (data.land_q1_water === '是' && (!data.land_q1_water_cat || data.land_q1_water_cat.length === 0)) return 'incomplete';
-        if (data.land_q1_water === '是') {
-             if (data.land_q1_water_cat?.includes('自來水')) {
-                 if (!data.land_q1_water_tap_detail) return 'incomplete';
-                 if (data.land_q1_water_tap_detail === '其他未列項目' && !hasText(data.land_q1_water_tap_other)) return 'incomplete';
-             }
-             if (data.land_q1_water_cat?.includes('地下水') && !data.land_q1_water_ground_detail) return 'incomplete';
-             if (data.land_q1_water_cat?.includes('水利溝渠') && !data.land_q1_water_irr_detail) return 'incomplete';
-        }
-        if (data.land_q1_water === '其他未列項目' && !hasText(data.land_q1_water_other)) return 'incomplete';
-        if (type !== 'land' && !data.land_q1_gas) return 'incomplete';
-        if (type === 'factory' && isGroupA && !data.house_solar_status) return 'incomplete';
-        if (showWaterBooster && isGroupA) {
-            if (!data.water_booster) return 'incomplete';
-            if ((data.water_booster === '有設置' || data.water_booster === '有') && (!data.water_booster_items || data.water_booster_items.length === 0)) return 'incomplete';
-        }
-        if (!data.land_q1_other_new) return 'incomplete';
-        if (data.land_q1_other_new === '是' && !hasText(data.land_q1_other_desc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getLandQ5Status = (): SectionStatus => {
-        if (!data.land_q5_encroached || !data.land_q5_encroaching) return 'incomplete';
-        if (data.land_q5_encroached === '是' && !hasText(data.land_q5_encroached_desc)) return 'incomplete';
-        if (data.land_q5_encroaching === '是' && !hasText(data.land_q5_encroaching_desc)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getLandQ3Status = (): SectionStatus => {
-        if (!data.land_q3_survey) return 'incomplete';
-        if (data.land_q3_survey === '是' && (!hasText(data.land_q3_survey_detail) || !hasText(data.land_q3_survey_date))) return 'incomplete';
-        if (data.land_q3_survey === '待查證' && !hasText(data.land_q3_survey_other)) return 'incomplete';
-        if (!data.land_q3_dispute) return 'incomplete';
-        if (data.land_q3_dispute === '是' && !hasText(data.land_q3_dispute_desc)) return 'incomplete';
-        if (data.land_q3_dispute === '待查證' && !hasText(data.land_q3_dispute_other)) return 'incomplete';
-        return 'complete';
-    };
-
-    const getLandQ4Status = (): SectionStatus => {
-        if (!data.land_q4_expro) return 'incomplete';
-        if ((data.land_q4_expro === '是' || data.land_q4_expro === '待查證') && !hasText(data.land_q4_expro_other)) return 'incomplete';
-        if (!data.land_q4_resurvey) return 'incomplete';
-        if ((data.land_q4_resurvey === '是' || data.land_q4_resurvey === '待查證') && !hasText(data.land_q4_resurvey_other)) return 'incomplete';
-        return 'complete';
-    };
-
-    const showWaterBooster = type !== 'land' && GROUP_A_TYPES.includes(data.propertyType);
-
-    const getParkingStatus = (): SectionStatus => {
-        if (data.q10_noParking) {
-            if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
-            if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
-            return 'complete';
-        }
-        if ((!data.q10_parkTypes || data.q10_parkTypes.length === 0) && !data.q10_hasParkTypeOther) return 'incomplete';
-        if (data.q10_hasParkTypeOther && !hasText(data.q10_parkTypeOther)) return 'incomplete';
-        if (data.q10_parkTypes?.includes("坡道機械") && !data.q10_rampMechLoc) return 'incomplete';
-        if (data.q10_parkTypes?.includes("升降機械") && !data.q10_liftMechLoc) return 'incomplete';
-        if (!parkingLogic.disableNumber) {
-            if (!data.q10_parkingNumberType) return 'incomplete';
-            if (data.q10_parkingNumberType === 'number' && !hasText(data.q10_parkingNumberVal)) return 'incomplete';
-        }
-        if (!parkingLogic.disableCarStatus) {
-            if ((!data.q10_carUsage || data.q10_carUsage.length === 0) && !data.q10_hasCarUsageOther) return 'incomplete';
-            if (data.q10_carUsage?.includes("須固定抽籤") && !hasText(data.q10_carLotteryMonth)) return 'incomplete';
-            if (data.q10_hasCarUsageOther && !hasText(data.q10_carUsageOther)) return 'incomplete';
-        }
-        if (!parkingLogic.disableCarSize) {
-             if (!data.q10_measureType) return 'incomplete';
-             if (data.q10_measureType === '實際測量' || data.q10_measureType === '依車位資訊告示牌') {
-                 if (!hasText(data.q10_dimL) || !hasText(data.q10_dimW) || !hasText(data.q10_dimH)) return 'incomplete';
-             }
-        }
-        if (!parkingLogic.disableWeight && !hasText(data.q10_mechWeight)) return 'incomplete';
-        if (!parkingLogic.disableHeight) {
-            if (!data.q10_entryHeight) return 'incomplete';
-            if (data.q10_entryHeight === '無資訊告示牌' && !hasText(data.q10_entryHeight_desc)) return 'incomplete';
-        }
-        if (!hasText(data.q10_laneSection) || !hasText(data.q10_laneNumber)) return 'incomplete';
-        if ((!data.q10_motoUsage || data.q10_motoUsage.length === 0) && !data.q10_hasMotoUsageOther) return 'incomplete';
-        if (data.q10_hasMotoUsageOther && !hasText(data.q10_motoUsageOther)) return 'incomplete';
-        if (!data.q10_charging) return 'incomplete';
-        if (!data.q11_hasIssue) return 'incomplete';
-        if (data.q11_hasIssue === '是') {
-            if ((!data.q11_items || data.q11_items.length === 0) && !data.q11_hasOther) return 'incomplete';
-            if (data.q11_hasOther && !hasText(data.q11_other)) return 'incomplete';
-        }
-        if (!data.q12_hasNote) return 'incomplete';
-        if (data.q12_hasNote === '是' && !hasText(data.q12_note)) return 'incomplete';
-        return 'complete';
-    };
-
     return (
         <StepContainer title={type === 'land' ? '第二步：使用現況-1' : (type === 'parking' ? '第二步：車位資訊' : '第二步：內部現況')} type={type} themeText={themeText}>
             {(type === 'house' || type === 'factory' || type === 'land') && (
@@ -202,7 +34,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                 </InlineWarning>
             )}
             
-            {type === 'parking' && <ParkingSection data={data} setData={setData} update={update} toggleArr={toggleArr} parkingLogic={parkingLogic} startNum={1} ids={{ main: 'section-parking-main', abnormal: 'section-parking-abnormal', supplement: 'section-parking-supplement' }} highlightedId={highlightedField} includeExtras={true} status={getParkingStatus()} />}
+            {type === 'parking' && <ParkingSection data={data} setData={setData} update={update} toggleArr={toggleArr} parkingLogic={parkingLogic} startNum={1} ids={{ main: 'section-parking-main', abnormal: 'section-parking-abnormal', supplement: 'section-parking-supplement' }} highlightedId={highlightedField} includeExtras={true} status={getStatus('section-parking-main')} />}
             
             <ImageModal 
                 isOpen={showMeasurementGuide} 
@@ -254,17 +86,17 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             />
             {type === 'land' && (
                 <div className="space-y-8 md:space-y-12">
-                    <UtilitiesSection data={data} setData={setData} title="1. 電、水與其他設施使用現況" type={type} id="section-land-q1" highlightedId={highlightedField} status={getLandQ1Status()} />
+                    <UtilitiesSection data={data} setData={setData} title="1. 電、水與其他設施使用現況" type={type} id="section-land-q1" highlightedId={highlightedField} status={getStatus('section-land-q1')} />
                     <LandQuestionsGroup 
                         data={data} setData={setData} update={update}
                         titles={{ q2: '', q3: '2. 土地鑑界與界標現況與產權與使用糾紛現況', q4: '3. 土地徵收預定地與重測區現況' }}
                         ids={{ q2: 'section-land-q2-hidden', q3: 'section-land-q3', q4: 'section-land-q4' }}
                         highlightedId={highlightedField}
                         hideQ2={true}
-                        statusQ3={getLandQ3Status()}
-                        statusQ4={getLandQ4Status()}
+                        statusQ3={getStatus('section-land-q3')}
+                        statusQ4={getStatus('section-land-q4')}
                     />
-                    <SurveySection id="section-land-q5" highlighted={highlightedField === 'section-land-q5'} title="4. 被越界占用與占用鄰地現況" status={getLandQ5Status()}>
+                    <SurveySection id="section-land-q5" highlighted={highlightedField === 'section-land-q5'} title="4. 被越界占用與占用鄰地現況" status={getStatus('section-land-q5')}>
                         <div className="space-y-8">
                             <QuestionBlock>
                                 <p className="dynamic-text-h2 font-black mb-6 leading-normal"><span className="text-red-600">本案遭</span>他人越界<span className="text-red-600">占用</span>現況</p>
@@ -280,7 +112,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             )}
             {(type === 'house' || type === 'factory') && (
                 <div className="space-y-8 md:space-y-12">
-                    <SurveySection id="section-q1" highlighted={highlightedField === 'section-q1'} title="1. 增建、占用與被占用現況" status={getQ1Status()}>
+                    <SurveySection id="section-q1" highlighted={highlightedField === 'section-q1'} title="1. 增建、占用與被占用現況" status={getStatus('section-q1')}>
                         <div className="mb-4">
                             <button
                                 onClick={() => setShowOccupyGuide(true)}
@@ -342,7 +174,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                         </div>
                     </SurveySection>
                     
-                    <SurveySection id="section-q6" highlighted={highlightedField === 'section-q6'} title={type === 'factory' ? '2. 現場長寬和建物測量成果圖比對，與建物面積現況評估' : '2. 現場長寬和建物測量成果圖比對，與建物面積現況評估'} status={getQ6Status()}>
+                    <SurveySection id="section-q6" highlighted={highlightedField === 'section-q6'} title={type === 'factory' ? '2. 現場長寬和建物測量成果圖比對，與建物面積現況評估' : '2. 現場長寬和建物測量成果圖比對，與建物面積現況評估'} status={getStatus('section-q6')}>
                         <div className="flex flex-col gap-3 mb-4">
                             <InlineWarning>※可簡易測量最長／短／寬／窄之距離（因牆面厚度，測量的長／寬，與建物成果圖尺寸落差 30 公分內為合理範圍內）</InlineWarning>
                             <button
@@ -367,7 +199,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                         />
                     </SurveySection>
 
-                    <SurveySection id="section-q3" highlighted={highlightedField === 'section-q3'} title={type === 'factory' ? '3. 滲漏水與壁癌現況' : '3. 滲漏水與壁癌現況'} className="border-red-400 ring-4 ring-red-50" status={getQ3Status()}>
+                    <SurveySection id="section-q3" highlighted={highlightedField === 'section-q3'} title={type === 'factory' ? '3. 滲漏水與壁癌現況' : '3. 滲漏水與壁癌現況'} className="border-red-400 ring-4 ring-red-50" status={getStatus('section-q3')}>
                         <div className="flex flex-col gap-3 mb-4">
                             <InlineWarning>※檢查窗框角落、陽台天花板與頂樓狀況</InlineWarning>
                             <div className="flex gap-2 flex-wrap">
@@ -471,7 +303,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                         </div>
                     </SurveySection>
                     
-                    <SurveySection id="section-q4" highlighted={highlightedField === 'section-q4'} title={type === 'factory' ? '4. 建物結構安全評估（含瑕疵與傾斜）' : '4. 建物結構安全評估（含瑕疵與傾斜）'} status={getQ4Status()}>
+                    <SurveySection id="section-q4" highlighted={highlightedField === 'section-q4'} title={type === 'factory' ? '4. 建物結構安全評估（含瑕疵與傾斜）' : '4. 建物結構安全評估（含瑕疵與傾斜）'} status={getStatus('section-q4')}>
                         <div className="space-y-8 md:space-y-10">
                             <QuestionBlock>
                                 <div className="mb-6">
@@ -568,7 +400,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
 
                     {type === 'house' && (
                         <>
-                            <SurveySection id="section-q7" highlighted={highlightedField === 'section-q7'} title="5. 電、水、瓦斯與其他設施使用現況" status={getQ7Status()}>
+                            <SurveySection id="section-q7" highlighted={highlightedField === 'section-q7'} title="5. 電、水、瓦斯與其他設施使用現況" status={getStatus('section-q7')}>
                                  <div className="space-y-8">
                                      {/* 1. Gas Supply Type - Top */}
                                      <QuestionBlock>

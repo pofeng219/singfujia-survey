@@ -13,7 +13,10 @@ export const SYSTEM_LAST_UPDATED =
         ? __SYSTEM_LAST_UPDATED__
         : `系統於 ${new Date().getFullYear() - 1911} 年 ${String(new Date().getMonth() + 1).padStart(2, '0')} 月 ${String(new Date().getDate()).padStart(2, '0')} 日更新`;
 
+export const CURRENT_SCHEMA_VERSION = 2;
+
 export const createInitialState = (): SurveyData => ({
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     caseName: '', storeName: '', agentName: '', address: '', 
     fillDate: getCurrentDate(), version: '1150101版',
     access: '', accessType: [], accessOther: '', 

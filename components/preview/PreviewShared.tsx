@@ -2,6 +2,7 @@ import React from "react";
 import { Check } from "lucide-react";
 import { SurveyData } from "../../types";
 import { useInterface } from "../InterfaceContext";
+import { normalizeLegacySurveyValues } from "../../utils/surveyMigration";
 
 // --- SHARED HELPER COMPONENTS ---
 
@@ -50,28 +51,6 @@ export const formatCentimeters = (val?: string) => {
   return `${raw}公分`;
 };
 
-const LEGACY_ELEC_MAP: Record<string, string> = {
-  "無電力(需自行申請)": "無電力（需自行申請）",
-  "無電力(尚未申請)": "無電力（尚未申請）",
-  "一般用電(單相 110V／220V，僅供照明冷氣)": "一般用電（單相 110V／220V，僅供照明冷氣）",
-  "一般用電(單相 110V/220V，僅供照明冷氣)": "一般用電（單相 110V／220V，僅供照明冷氣）",
-  "動力用電(三相電)": "動力用電（三相電）",
-  "動力用電(三相 220V／380V，供機械設備)": "動力用電（三相 220V／380V，供機械設備）",
-  "動力用電(三相 220V/380V，供機械設備)": "動力用電（三相 220V／380V，供機械設備）",
-  "高壓／特高壓用電(需自設變電站)": "高壓／特高壓用電（需自設變電站）",
-  "高壓/特高壓用電(需自設變電站)": "高壓／特高壓用電（需自設變電站）",
-  "現場無法判斷 (需詳閱電費單)": "現場無法判斷（需詳閱電費單）",
-  "現場無法判斷(需詳閱電費單)": "現場無法判斷（需詳閱電費單）",
-};
-
-const LEGACY_ELEC_CAPACITY_MAP: Record<string, string> = {
-  "一般用電(無契約容量)": "一般用電（無契約容量）",
-  "99馬力(HP)以下(無須設置配電室)": "99馬力（HP）以下（無須設置配電室）",
-  "100馬力(HP)以上(可能需設置高壓變電站)": "100馬力（HP）以上（可能需設置高壓變電站）",
-  "現場無法判斷 (需詳閱電費單)": "現場無法判斷（需詳閱電費單）",
-  "現場無法判斷(需詳閱電費單)": "現場無法判斷（需詳閱電費單）",
-};
-
 export const normalizePreviewData = (raw: SurveyData): SurveyData => {
   if (!raw) return raw;
   const out: Record<string, any> = { ...raw };
@@ -81,34 +60,7 @@ export const normalizePreviewData = (raw: SurveyData): SurveyData => {
     }
   }
 
-  if (out.q2_hasOccupancy === "疑似") out.q2_hasOccupancy = "待查證";
-  if (out.q2_other_occupancy === "疑似") out.q2_other_occupancy = "待查證";
-  if (out.q5_hasTilt === "疑似") out.q5_hasTilt = "待查證";
-  if (
-    out.q3_leakType === "全屋天花板包覆" ||
-    out.q3_leakType === "全屋天花板包覆 (無法檢查)"
-  ) {
-    out.q3_leakType = "全屋天花板包覆（無法檢查）";
-  }
-  if (out.land_q1_elec_detail === "共用電錶") out.land_q1_elec_detail = "共有電錶";
-  if (out.land_q1_elec_meter === "共用電錶") out.land_q1_elec_meter = "共有電錶";
-  if (out.land_q1_water_tap_detail === "共用水錶") out.land_q1_water_tap_detail = "共有水錶";
-  if (out.land_q7_build_unreg_ownership === "擁有稅籍(有稅籍證明)") {
-    out.land_q7_build_unreg_ownership = "擁有稅籍（有稅籍證明）";
-  }
-  if (out.land_q1_elec && LEGACY_ELEC_MAP[out.land_q1_elec]) {
-    out.land_q1_elec = LEGACY_ELEC_MAP[out.land_q1_elec];
-  }
-  if (out.land_q1_elec_capacity && LEGACY_ELEC_CAPACITY_MAP[out.land_q1_elec_capacity]) {
-    out.land_q1_elec_capacity = LEGACY_ELEC_CAPACITY_MAP[out.land_q1_elec_capacity];
-  }
-  if (out.q10_carLotteryMonth) {
-    out.q10_carLotteryMonth = out.q10_carLotteryMonth
-      .replace(/(個月|月)$/, "")
-      .trim();
-  }
-
-  return out as SurveyData;
+  return normalizeLegacySurveyValues(out) as SurveyData;
 };
 
 // Local PreviewResult: High contrast, larger text, less vibrant

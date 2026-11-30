@@ -493,7 +493,7 @@ export const SaveCaseModal: React.FC<SaveCaseModalProps> = ({
                             maxLength={120}
                             value={caseNameInput}
                             onChange={e => setCaseNameInput(e.target.value)}
-                            placeholder="例如：東區透天-林先生（留白將使用預設名稱）"
+                            placeholder="物件案名或自設名稱（留白將使用預設名稱）"
                             className={`w-full ${isStandard ? 'px-4 py-3 text-base md:text-lg' : 'px-4 py-4 text-xl md:text-2xl'} rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:outline-none focus:border-orange-500`}
                         />
                         <p className={`${isStandard ? 'text-xs' : 'text-base md:text-lg leading-snug'} text-slate-500 dark:text-slate-400 font-medium`}>

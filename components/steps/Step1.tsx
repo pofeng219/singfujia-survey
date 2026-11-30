@@ -6,30 +6,13 @@ import {
 } from '../../constants';
 import { 
     CheckBox, SurveySection, SubItemHighlight, DetailInput, InlineWarning, 
-    AccordionRadio, QuestionBlock, BooleanReveal, FormInput, SectionStatus
+    AccordionRadio, QuestionBlock, BooleanReveal, FormInput
 } from '../SharedUI';
 import { ROCDatePicker } from '../ROCDatePicker';
-import { StepProps, StepContainer } from './StepShared';
+import { StepProps, StepContainer, useSectionStatus } from './StepShared';
 
-export const Step1 = React.memo<StepProps>(({ data, setData, update, type, highlightedField, themeText, themeBorder }) => {
-    const hasText = (v?: string) => !!(v && v.trim());
-
-    // Status Logic for Step 1
-    const getAccessStatus = (): SectionStatus => {
-        if (type !== 'parking') {
-            if (!data.propertyType) return 'incomplete';
-            if (type === 'factory' && data.propertyType === '其他特殊工業設施' && !hasText(data.propertyTypeOther)) return 'incomplete';
-            if (type === 'house' && data.propertyType === '其他未列項目' && !hasText(data.propertyTypeOther)) return 'incomplete';
-            if (type === 'land' && data.propertyType === '其他未列項目' && !hasText(data.propertyTypeOther)) return 'incomplete';
-        }
-
-        if (!data.access) return 'incomplete';
-        if (data.access === '不可進入') {
-            if (!data.accessType || data.accessType.length === 0) return 'incomplete';
-            if (data.accessType.includes('其他未列項目') && !hasText(data.accessOther)) return 'incomplete';
-        }
-        return 'complete';
-    };
+export const Step1 = React.memo<StepProps>(({ data, setData, update, type, highlightedField, themeText, themeBorder, sectionErrorIds }) => {
+    const getStatus = useSectionStatus(data, type, sectionErrorIds);
 
     const handleAccessTypeToggle = (opt: string) => {
         setData(prev => {
@@ -55,7 +38,7 @@ export const Step1 = React.memo<StepProps>(({ data, setData, update, type, highl
                 </div>
                 <div className="space-y-3"><label className="block text-slate-800 font-black mb-2 dynamic-text-h2 text-left leading-normal">填寫日期</label><div className="mt-1"><ROCDatePicker value={data?.fillDate || ''} onChange={(d) => update('fillDate', d)} /></div></div>
             </div>
-            <SurveySection id="section-access" highlighted={highlightedField === 'section-access'} title={type === 'factory' || type === 'house' || type === 'land' ? "本物件型態與現況" : "本物件現況"} className={themeBorder} status={getAccessStatus()}>
+            <SurveySection id="section-access" highlighted={highlightedField === 'section-access'} title={type === 'factory' || type === 'house' || type === 'land' ? "本物件型態與現況" : "本物件現況"} className={themeBorder} status={getStatus('section-access', 'section-propertyType')}>
                 {type === 'factory' && (
                     <>
                         <QuestionBlock id="section-propertyType" className={`flex flex-col gap-4 md:gap-6 mb-6 md:mb-8 animate-in fade-in slide-in-from-top-2 ${highlightedField === 'section-propertyType' ? 'error-highlight-anim transition-all duration-500' : 'transition-all duration-500'}`}>
