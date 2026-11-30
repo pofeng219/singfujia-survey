@@ -56,7 +56,11 @@ import {
 } from '../components/preview/PreviewShared';
 import { getSectionErrorIds, validateForm } from '../utils/validators';
 import { migrateSurveyData } from '../utils/surveyMigration';
-import { isDataDirty } from '../hooks/useSurveyDrafts';
+import {
+    DRAFT_PROMPT_MAX_AGE_MS,
+    isDataDirty,
+    shouldPromptDraftRecovery,
+} from '../hooks/useSurveyDrafts';
 import { buildGoogleMapsSearchUrl } from '../components/sections/EnvironmentSection';
 import {
     computeDailyVersionFromTimestamps,
@@ -964,11 +968,28 @@ describe('7. schemaVersion 集中遷移層（migrateSurveyData）與髒狀態偵
         };
         expect(isDataDirty(sameWithDifferentMeta, init)).toBe(false);
 
+        const whitespaceOnly: SurveyData = {
+            ...init,
+            caseName: '   ',
+            address: '  \t ',
+            q1_items: ['   '],
+        };
+        expect(isDataDirty(whitespaceOnly, init)).toBe(false);
+
         const modified: SurveyData = {
             ...init,
             caseName: '新案名',
         };
         expect(isDataDirty(modified, init)).toBe(true);
+    });
+
+    it('shouldPromptDraftRecovery 應僅於 7 天內主動跳窗提示，超過 7 天或無時間戳時不主動打擾', () => {
+        const now = new Date('2026-11-30T12:00:00+08:00').getTime();
+        expect(shouldPromptDraftRecovery(now - 60_000, now)).toBe(true);
+        expect(shouldPromptDraftRecovery(now - DRAFT_PROMPT_MAX_AGE_MS, now)).toBe(true);
+        expect(shouldPromptDraftRecovery(now - DRAFT_PROMPT_MAX_AGE_MS - 1, now)).toBe(false);
+        expect(shouldPromptDraftRecovery(0, now)).toBe(false);
+        expect(shouldPromptDraftRecovery(Number.NaN, now)).toBe(false);
     });
 });
 

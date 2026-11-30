@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SurveyData, SurveyType } from '../types';
 import { INITIAL_STATE, createInitialState, CURRENT_SCHEMA_VERSION } from '../constants';
 import { migrateSurveyData } from '../utils/surveyMigration';
@@ -15,14 +15,46 @@ import {
     User
 } from '../firebase';
 
-// Helper to check for real changes, ignoring date, schemaVersion, and deprecated/unknown legacy keys
+export const DRAFT_PROMPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Only auto-prompt the draft recovery modal when the draft was updated within maxAgeMs (default 7 days).
+ * Older drafts remain accessible manually in the Case Manager under "快速暫存草稿".
+ */
+export const shouldPromptDraftRecovery = (
+    updatedAt: number,
+    nowMs: number = Date.now(),
+    maxAgeMs: number = DRAFT_PROMPT_MAX_AGE_MS
+): boolean => {
+    if (!Number.isFinite(updatedAt) || updatedAt <= 0) return false;
+    return nowMs - updatedAt <= maxAgeMs;
+};
+
+const normalizeFieldForDirtyCheck = (val: unknown, key: keyof SurveyData): unknown => {
+    if (key === 'signatureImage') {
+        return typeof val === 'string' ? val : '';
+    }
+    if (typeof val === 'string') {
+        return val.trim();
+    }
+    if (Array.isArray(val)) {
+        return val
+            .map(item => (typeof item === 'string' ? item.trim() : item))
+            .filter(item => item !== '');
+    }
+    return val;
+};
+
+// Helper to check for real changes, ignoring date, schemaVersion, whitespace-only text, and deprecated legacy keys
 export const isDataDirty = (current: SurveyData, initial: SurveyData): boolean => {
     try {
         const activeKeys = Object.keys(INITIAL_STATE) as (keyof SurveyData)[];
         for (const key of activeKeys) {
             if (key === 'fillDate' || key === 'schemaVersion') continue;
-            const curVal = key in current ? current[key] : INITIAL_STATE[key];
-            const initVal = key in initial ? initial[key] : INITIAL_STATE[key];
+            const curRaw = key in current ? current[key] : INITIAL_STATE[key];
+            const initRaw = key in initial ? initial[key] : INITIAL_STATE[key];
+            const curVal = normalizeFieldForDirtyCheck(curRaw, key);
+            const initVal = normalizeFieldForDirtyCheck(initRaw, key);
             if (JSON.stringify(curVal) !== JSON.stringify(initVal)) {
                 return true;
             }
@@ -43,6 +75,7 @@ export const formatSavedTime = (ts: number): string => {
 interface UseSurveyDraftsParams {
     type: SurveyType;
     user: User | null;
+    data: SurveyData;
     dataRef: React.MutableRefObject<SurveyData>;
     setData: React.Dispatch<React.SetStateAction<SurveyData>>;
     setActiveStep: React.Dispatch<React.SetStateAction<number>>;
@@ -52,6 +85,7 @@ interface UseSurveyDraftsParams {
 export const useSurveyDrafts = ({
     type,
     user,
+    data,
     dataRef,
     setData,
     setActiveStep,
@@ -74,9 +108,33 @@ export const useSurveyDrafts = ({
     const lastSavedSnapshotRef = useRef<SurveyData>(createInitialState());
     const userRef = useRef(user);
     const activeCaseIdRef = useRef<string | null>(activeCaseId);
+    const hasUserEditedRef = useRef(false);
+    const hasQuickDraftInSessionRef = useRef(false);
 
     useEffect(() => { userRef.current = user; }, [user]);
     useEffect(() => { activeCaseIdRef.current = activeCaseId; }, [activeCaseId]);
+
+    const markUserEdited = useCallback(() => {
+        hasUserEditedRef.current = true;
+    }, []);
+
+    const clearQuickDraftOnly = useCallback(async () => {
+        hasQuickDraftInSessionRef.current = false;
+        try {
+            localStorage.removeItem(DRAFT_KEY);
+            localStorage.removeItem(DRAFT_TIME_KEY);
+        } catch {
+            // Ignore localStorage restrictions
+        }
+        const currentUser = userRef.current;
+        if (currentUser) {
+            try {
+                await clearSurveyDraft(currentUser.uid, type);
+            } catch (cloudErr) {
+                console.error(cloudErr);
+            }
+        }
+    }, [DRAFT_KEY, DRAFT_TIME_KEY, type]);
 
     const getPayloadForSave = (): SurveyData => ({
         ...dataRef.current,
@@ -138,6 +196,7 @@ export const useSurveyDrafts = ({
             localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
             localStorage.setItem(DRAFT_TIME_KEY, String(savedNow));
             localSaved = true;
+            hasQuickDraftInSessionRef.current = true;
             lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(payload));
             setLastSavedAt(savedNow);
         } catch {
@@ -266,8 +325,12 @@ export const useSurveyDrafts = ({
         };
         upsertLocalCase(localRecord);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(localRecord.data));
+        hasUserEditedRef.current = false;
         setActiveCaseId(newId);
         setLastSavedAt(savedNow);
+
+        // Clear quick draft once formally saved into the Case Library
+        await clearQuickDraftOnly();
 
         if (currentUser) {
             try {
@@ -305,7 +368,11 @@ export const useSurveyDrafts = ({
         };
         upsertLocalCase(localRecord);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(localRecord.data));
+        hasUserEditedRef.current = false;
         setLastSavedAt(savedNow);
+
+        // Clear quick draft once formally updated in the Case Library
+        await clearQuickDraftOnly();
 
         if (currentUser) {
             try {
@@ -329,6 +396,7 @@ export const useSurveyDrafts = ({
         const mergedData = migrateSurveyData(record.data as Partial<SurveyData>);
         setData(mergedData);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(mergedData));
+        hasUserEditedRef.current = false;
         setActiveCaseId(record.id);
         setLastSavedAt(record.updatedAt || Date.now());
         setActiveStep(1);
@@ -392,6 +460,8 @@ export const useSurveyDrafts = ({
         const fresh = createInitialState();
         setData(fresh);
         lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(fresh));
+        hasUserEditedRef.current = false;
+        hasQuickDraftInSessionRef.current = false;
         setActiveCaseId(null);
         setLastSavedAt(null);
         setActiveStep(1);
@@ -430,12 +500,16 @@ export const useSurveyDrafts = ({
                     const merged = migrateSurveyData(localResult.data);
                     setData(merged);
                     lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
+                    hasUserEditedRef.current = false;
+                    hasQuickDraftInSessionRef.current = true;
                     setLastSavedAt(localResult.updatedAt || Date.now());
                     setToastMsg("✅ 已讀取較新的本機暫存檔");
                 } else {
                     const merged = migrateSurveyData(cloudResult.data);
                     setData(merged);
                     lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
+                    hasUserEditedRef.current = false;
+                    hasQuickDraftInSessionRef.current = true;
                     setLastSavedAt(cloudResult.updatedAt || Date.now());
                     setToastMsg("✅ 已讀取雲端暫存檔");
                 }
@@ -443,12 +517,16 @@ export const useSurveyDrafts = ({
                 const merged = migrateSurveyData(cloudResult.data);
                 setData(merged);
                 lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
+                hasUserEditedRef.current = false;
+                hasQuickDraftInSessionRef.current = true;
                 setLastSavedAt(cloudResult.updatedAt || Date.now());
                 setToastMsg("✅ 已讀取雲端暫存檔");
             } else if (localResult.data) {
                 const merged = migrateSurveyData(localResult.data);
                 setData(merged);
                 lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(merged));
+                hasUserEditedRef.current = false;
+                hasQuickDraftInSessionRef.current = true;
                 setLastSavedAt(localResult.updatedAt || Date.now());
                 setToastMsg("✅ 已讀取本機暫存檔");
             } else {
@@ -468,6 +546,8 @@ export const useSurveyDrafts = ({
             const fresh = createInitialState();
             setData(fresh);
             lastSavedSnapshotRef.current = JSON.parse(JSON.stringify(fresh));
+            hasUserEditedRef.current = false;
+            hasQuickDraftInSessionRef.current = false;
             setActiveCaseId(null);
             setLastSavedAt(null);
             setActiveStep(1);
@@ -491,41 +571,61 @@ export const useSurveyDrafts = ({
         setShowClearConfirm(true);
     };
 
-    // Auto-save every 60s
+    // If user edited fields and then cleared everything back to blank, auto-remove any quick draft saved in this session
+    useEffect(() => {
+        if (!hasUserEditedRef.current) return;
+        if (!isDataDirty(data, INITIAL_STATE)) {
+            if (hasQuickDraftInSessionRef.current) {
+                void clearQuickDraftOnly();
+            }
+            lastSavedSnapshotRef.current = createInitialState();
+            hasUserEditedRef.current = false;
+            if (!activeCaseIdRef.current) {
+                setLastSavedAt(null);
+            }
+        }
+    }, [data, clearQuickDraftOnly]);
+
+    // Auto-save every 60s (only when user has actually edited AND form has non-empty content)
     useEffect(() => {
         const timer = setInterval(() => {
-            if (isDataDirty(dataRef.current, INITIAL_STATE) && isDataDirty(dataRef.current, lastSavedSnapshotRef.current)) {
+            if (
+                hasUserEditedRef.current &&
+                isDataDirty(dataRef.current, INITIAL_STATE) &&
+                isDataDirty(dataRef.current, lastSavedSnapshotRef.current)
+            ) {
                 performSave(true);
             }
         }, 60000);
         return () => clearInterval(timer);
     }, [user]);
 
-    // Check for existing draft on mount or when user logs in
+    // Check for existing draft on mount or when user logs in (auto-prompt only if updated within 7 days)
     useEffect(() => {
         const checkForDrafts = async () => {
             try {
-                let hasDraft = false;
+                let latestDraftUpdatedAt = 0;
 
                 if (user) {
                     try {
                         const cloudRes = await loadSurveyDraftWithMeta(user.uid, type);
-                        if (cloudRes.data && isDataDirty(migrateSurveyData(cloudRes.data as Partial<SurveyData>), INITIAL_STATE)) {
-                            hasDraft = true;
+                        if (
+                            cloudRes.data &&
+                            isDataDirty(migrateSurveyData(cloudRes.data as Partial<SurveyData>), INITIAL_STATE)
+                        ) {
+                            latestDraftUpdatedAt = Math.max(latestDraftUpdatedAt, cloudRes.updatedAt || 0);
                         }
                     } catch (cloudErr) {
                         console.error(cloudErr);
                     }
                 }
 
-                if (!hasDraft) {
-                    const localRes = getLocalDraftWithMeta();
-                    if (localRes.data) {
-                        hasDraft = true;
-                    }
+                const localRes = getLocalDraftWithMeta();
+                if (localRes.data) {
+                    latestDraftUpdatedAt = Math.max(latestDraftUpdatedAt, localRes.updatedAt || 0);
                 }
 
-                if (hasDraft) {
+                if (shouldPromptDraftRecovery(latestDraftUpdatedAt)) {
                     setDraftFoundModalOpen(true);
                 }
             } catch (e) { console.error(e); }
@@ -539,7 +639,11 @@ export const useSurveyDrafts = ({
         const resetInactivityTimer = () => {
             clearTimeout(inactivityTimer);
             inactivityTimer = setTimeout(() => {
-                if (isDataDirty(dataRef.current, INITIAL_STATE) && isDataDirty(dataRef.current, lastSavedSnapshotRef.current)) {
+                if (
+                    hasUserEditedRef.current &&
+                    isDataDirty(dataRef.current, INITIAL_STATE) &&
+                    isDataDirty(dataRef.current, lastSavedSnapshotRef.current)
+                ) {
                     performSave(true);
                 }
             }, 5 * 60 * 1000);
@@ -553,7 +657,7 @@ export const useSurveyDrafts = ({
             }
         };
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (isDataDirty(dataRef.current, lastSavedSnapshotRef.current)) {
+            if (hasUserEditedRef.current && isDataDirty(dataRef.current, lastSavedSnapshotRef.current)) {
                 e.preventDefault();
                 e.returnValue = '確定尚未存檔就離開分頁嗎？';
                 return '確定尚未存檔就離開分頁嗎？';
@@ -585,6 +689,7 @@ export const useSurveyDrafts = ({
         quickDraftMeta,
         lastSavedAt,
         lastSavedSnapshotRef,
+        markUserEdited,
         openCaseManager,
         handleSaveAsNewCase,
         handleUpdateActiveCase,

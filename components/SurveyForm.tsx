@@ -95,6 +95,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         quickDraftMeta,
         lastSavedAt,
         lastSavedSnapshotRef,
+        markUserEdited,
         openCaseManager,
         handleSaveAsNewCase,
         handleUpdateActiveCase,
@@ -109,6 +110,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     } = useSurveyDrafts({
         type,
         user,
+        data,
         dataRef,
         setData,
         setActiveStep,
@@ -228,8 +230,20 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         return () => window.removeEventListener('resize', handleResize);
     }, [mobileTab, exporting]);
 
-    const update = useCallback((key: keyof SurveyData, val: any) => setData(p => ({ ...p, [key]: val })), []);
-    const toggleArr = useCallback((key: keyof SurveyData, val: string) => setData(p => { const arr = Array.isArray(p[key]) ? p[key] as string[] : []; return { ...p, [key]: arr.includes(val) ? arr.filter(i => i !== val) : [...arr, val] }; }), []);
+    const handleUserSetData: React.Dispatch<React.SetStateAction<SurveyData>> = useCallback((updater) => {
+        markUserEdited();
+        setData(updater);
+    }, [markUserEdited]);
+
+    const update = useCallback((key: keyof SurveyData, val: any) => {
+        markUserEdited();
+        setData(p => ({ ...p, [key]: val }));
+    }, [markUserEdited]);
+
+    const toggleArr = useCallback((key: keyof SurveyData, val: string) => {
+        markUserEdited();
+        setData(p => { const arr = Array.isArray(p[key]) ? p[key] as string[] : []; return { ...p, [key]: arr.includes(val) ? arr.filter(i => i !== val) : [...arr, val] }; });
+    }, [markUserEdited]);
 
     useEffect(() => {
         if (isJumpingToError.current) return;
@@ -301,7 +315,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
 
     const stepProps = {
         data,
-        setData,
+        setData: handleUserSetData,
         update,
         toggleArr,
         type,
