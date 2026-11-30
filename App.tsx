@@ -8,6 +8,7 @@ import { InterfaceContext, InterfaceMode } from './components/InterfaceContext';
 import { AuthProvider, useAuth } from './components/AuthContext';
 import { LogIn, LogOut, RefreshCw, User as UserIcon } from 'lucide-react';
 import {
+    VERSION_CHECK_INTERVAL_MS,
     applyVersionReload,
     checkServerBuildVersion,
     cleanupVersionQueryParam,
@@ -55,27 +56,44 @@ const AppContent = () => {
         systemTypeRef.current = systemType;
     }, [systemType]);
 
+    const verifyLatestVersionRef = useRef<(() => Promise<void>) | null>(null);
+
     // Clean legacy caches & automatically check for newly deployed builds
     useEffect(() => {
         cleanupVersionQueryParam();
         void clearStaleBrowserCaches();
 
         let active = true;
+        let inFlight = false;
+
         const verifyLatestVersion = async () => {
-            const remoteBuildId = await checkServerBuildVersion();
-            if (!active || !remoteBuildId) return;
-            // If user is not currently editing a form, auto-reload immediately to apply the new version
-            if (!systemTypeRef.current) {
-                const reloaded = await applyVersionReload(remoteBuildId, false);
-                if (!reloaded && active) {
+            if (inFlight || !active) return;
+            inFlight = true;
+            try {
+                const remoteBuildId = await checkServerBuildVersion();
+                if (!active || !remoteBuildId) return;
+                // If user is not currently editing a form, auto-reload immediately to apply the new version
+                if (!systemTypeRef.current) {
+                    const reloaded = await applyVersionReload(remoteBuildId, false);
+                    if (!reloaded && active) {
+                        setPendingBuildId(remoteBuildId);
+                    }
+                } else {
                     setPendingBuildId(remoteBuildId);
                 }
-            } else {
-                setPendingBuildId(remoteBuildId);
+            } finally {
+                inFlight = false;
             }
         };
 
+        verifyLatestVersionRef.current = verifyLatestVersion;
         void verifyLatestVersion();
+
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void verifyLatestVersion();
+            }
+        }, VERSION_CHECK_INTERVAL_MS);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
@@ -85,15 +103,34 @@ const AppContent = () => {
         const handleFocus = () => {
             void verifyLatestVersion();
         };
+        const handlePageShow = () => {
+            void verifyLatestVersion();
+        };
+        const handleOnline = () => {
+            void verifyLatestVersion();
+        };
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
         window.addEventListener('focus', handleFocus);
+        window.addEventListener('pageshow', handlePageShow);
+        window.addEventListener('online', handleOnline);
         return () => {
             active = false;
+            verifyLatestVersionRef.current = null;
+            window.clearInterval(intervalId);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('focus', handleFocus);
+            window.removeEventListener('pageshow', handlePageShow);
+            window.removeEventListener('online', handleOnline);
         };
     }, []);
+
+    // Also trigger an immediate check whenever the user navigates between pages/categories
+    useEffect(() => {
+        if (verifyLatestVersionRef.current) {
+            void verifyLatestVersionRef.current();
+        }
+    }, [interfaceMode, systemType]);
 
     // Initialize Dark Mode based on system preference or local storage
     useEffect(() => {

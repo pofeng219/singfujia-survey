@@ -99,7 +99,9 @@ const emitVersionJsonPlugin = (buildId: string): Plugin => ({
   configureServer(server) {
     server.middlewares.use('/version.json', (_req, res) => {
       res.setHeader('Content-Type', 'application/json')
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+      res.setHeader('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate')
+      res.setHeader('Pragma', 'no-cache')
+      res.setHeader('Expires', '0')
       res.end(JSON.stringify({ buildId }))
     })
   },
