@@ -536,9 +536,9 @@ export const Step3 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                         <QuestionBlock>
                             <p className="dynamic-text-h2 font-black text-slate-700 mb-6 leading-normal">太陽能光電發電設備</p>
                             <AccordionRadio 
-                                options={['無', '合法設置', '私人設置']} 
-                                value={data.land_q7_solar === '無' ? '無' : (data.land_q7_solar || '')} 
-                                onChange={v => setData(p => ({...p, land_q7_solar: v === '無' ? '無' : v}))} 
+                                options={['無設置', '合法設置', '私人設置']} 
+                                value={data.land_q7_solar === '無' || data.land_q7_solar === '無設置' ? '無設置' : (data.land_q7_solar || '')} 
+                                onChange={v => setData(p => ({...p, land_q7_solar: v}))} 
                                  
                             />
                         </QuestionBlock>

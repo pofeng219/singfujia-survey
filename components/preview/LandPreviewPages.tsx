@@ -359,7 +359,9 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
           </CheckRow>
           <CheckRow
             checked={
-              data?.land_q7_solar === "無" || data?.land_q7_solar === "合法設置"
+              data?.land_q7_solar === "無設置" ||
+              data?.land_q7_solar === "無" ||
+              data?.land_q7_solar === "合法設置"
             }
           >
             <span className="font-bold mr-2">太陽能光電發電設備</span>
@@ -373,7 +375,12 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
               label="私人設置"
               isWarning={true}
             />
-            <PreviewResult checked={data?.land_q7_solar === "無"} label="無" />
+            <PreviewResult
+              checked={
+                data?.land_q7_solar === "無設置" || data?.land_q7_solar === "無"
+              }
+              label="無設置"
+            />
           </CheckRow>
           <CheckRow
             checked={

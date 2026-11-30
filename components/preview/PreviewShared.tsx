@@ -783,7 +783,7 @@ export const LandAccessPreviewBuildingStyle = ({
           isWarning={true}
         />
       </CheckRow>
-      {(isNormal || isAbnormal || access === "其他未列項目") && (roadMat || roadWidth?.trim() || buildingLine || ditch) && (
+      {isNormal && (roadMat || roadWidth?.trim() || buildingLine || ditch) && (
         <CheckRow checked={!hasRoadWarning}>
           {(() => {
             const items = [];

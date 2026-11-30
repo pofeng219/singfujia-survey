@@ -370,10 +370,7 @@ export const getCommonExtraBlocks = (
             />
           </CheckRow>
           {(data.q14_access === "通行順暢" ||
-            data.q14_access?.includes("順暢") ||
-            data.q14_access === "通行受限" ||
-            data.q14_access?.includes("受限") ||
-            data.q14_access === "其他未列項目") &&
+            data.q14_access?.includes("順暢")) &&
             (data.q14_roadMaterial ||
               data.q14_roadWidth?.trim() ||
               data.q14_buildingLine ||
