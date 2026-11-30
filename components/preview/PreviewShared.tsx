@@ -820,35 +820,39 @@ export const Footer = ({
   });
 
   return (
-    <div className="mt-auto pt-2 pb-1 border-t-4 border-[#009FE3] flex flex-row justify-between items-end text-slate-900 z-50 bg-white relative w-full shrink-0">
-      {showSignature ? (
-        <div className="flex flex-col items-start shrink-0">
-          <span className={`text-slate-900 font-bold mb-1 ${isStandard ? "text-[14px]" : "text-[16px]"}`}>
-            調查業務人員簽章：
-          </span>
-          <div className="w-[240px] border-b-2 border-slate-800 flex items-end relative h-[4rem]">
-            {signatureImage ? (
-              <img
-                src={signatureImage}
-                alt="Signature"
-                className="absolute bottom-1 left-0 max-h-[4rem] max-w-full object-contain"
-              />
-            ) : null}
+    <div className="mt-auto pt-2 pb-1 border-t-4 border-[#009FE3] flex flex-col text-slate-900 z-50 bg-white relative w-full shrink-0">
+      <div className={`flex flex-row justify-between items-end w-full ${!hideBranding ? "mb-2" : ""}`}>
+        {showSignature ? (
+          <div className="flex flex-col items-start shrink-0">
+            <span className={`text-slate-900 font-bold mb-1 ${isStandard ? "text-[14px]" : "text-[16px]"}`}>
+              調查業務人員簽章：
+            </span>
+            <div className="w-[240px] border-b-2 border-slate-800 flex items-end relative h-[4rem]">
+              {signatureImage ? (
+                <img
+                  src={signatureImage}
+                  alt="Signature"
+                  className="absolute bottom-1 left-0 max-h-[4rem] max-w-full object-contain"
+                />
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="w-10 shrink-0"></div>
-      )}
-      {!hideBranding && (
-        <div className="flex flex-col items-end shrink-0 text-right max-w-[70%]">
-          <div className="flex flex-col items-center select-none opacity-100 mb-2">
+        ) : (
+          <div className="w-10 shrink-0"></div>
+        )}
+        {!hideBranding && (
+          <div className="flex flex-col items-center select-none opacity-100 shrink-0">
             <SingfujiaLogo
               className="h-8"
               textClassName="text-[1.5rem]"
               subTextClassName="text-[0.6rem] mt-1"
             />
           </div>
-          <span className={`${isStandard ? "text-[14px]" : "text-[15px]"} font-bold text-red-600 tracking-wider block leading-tight`}>
+        )}
+      </div>
+      {!hideBranding && (
+        <div className="flex flex-col items-end text-right w-full">
+          <span className={`${isStandard ? "text-[14px]" : "text-[15px]"} font-bold text-red-600 tracking-wider block leading-tight whitespace-nowrap`}>
             ※本資訊僅供評估參考，所有細節請以權責機關所核發之文件與現場所見實況為最終依據。
           </span>
           <span className="text-[10px] text-gray-500 font-mono tracking-tighter mt-1 leading-none">
