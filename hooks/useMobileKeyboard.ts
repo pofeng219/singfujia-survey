@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 const MOBILE_BREAKPOINT = 1024;
-const KEYBOARD_HEIGHT_DROP_THRESHOLD = 120;
-const KEYBOARD_DISMISS_THRESHOLD = 80;
+const KEYBOARD_HEIGHT_DROP_THRESHOLD = 140;
+const KEYBOARD_DISMISS_THRESHOLD = 100;
 const BLUR_DEBOUNCE_MS = 120;
 
 const NON_TEXT_INPUT_TYPES = new Set([
@@ -36,12 +36,14 @@ export const computeMobileViewportMetrics = (
     windowInnerHeight: number,
     visualViewportHeight: number,
     visualViewportOffsetTop: number,
-    wasViewportShrunk: boolean
+    wasViewportShrunk: boolean,
+    baselineHeight: number = windowInnerHeight
 ) => {
     const vh = Math.round(visualViewportHeight);
-    const heightDrop = windowInnerHeight - visualViewportHeight;
-    const maxOffset = Math.max(0, heightDrop);
-    const safeOffsetTop = Math.round(Math.max(0, Math.min(visualViewportOffsetTop, maxOffset)));
+    const effectiveFullHeight = Math.max(windowInnerHeight, baselineHeight);
+    const heightDrop = effectiveFullHeight - visualViewportHeight;
+    const layoutHeightDrop = Math.max(0, windowInnerHeight - visualViewportHeight);
+    const safeOffsetTop = Math.round(Math.max(0, Math.min(visualViewportOffsetTop, layoutHeightDrop)));
     const keyboardOpened = heightDrop > KEYBOARD_HEIGHT_DROP_THRESHOLD;
     const keyboardDismissed = wasViewportShrunk && heightDrop < KEYBOARD_DISMISS_THRESHOLD;
     return { vh, safeOffsetTop, heightDrop, keyboardOpened, keyboardDismissed };
@@ -49,18 +51,26 @@ export const computeMobileViewportMetrics = (
 
 /**
  * Tracks mobile virtual keyboard visibility and synchronizes `--app-vh` / `--app-vv-top`
- * CSS custom properties with `window.visualViewport` so iOS Safari (where `100dvh` does not
- * shrink when the software keyboard opens) keeps the active input cleanly visible.
+ * CSS custom properties with `window.visualViewport` so iOS Safari and WKWebView
+ * (e.g. LINE in-app browser, where `window.innerHeight` may also shrink to match the keyboard)
+ * reliably keep the active input and the "完成輸入" bar visible.
  */
 export const useMobileKeyboard = () => {
     const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
     const blurTimerRef = useRef<number | null>(null);
     const wasViewportShrunkRef = useRef(false);
+    const maxViewportHeightRef = useRef(0);
+    const lastViewportWidthRef = useRef(0);
 
     useEffect(() => {
         if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
         const rootStyle = document.documentElement.style;
+        lastViewportWidthRef.current = window.innerWidth;
+        maxViewportHeightRef.current = Math.max(
+            window.innerHeight,
+            window.visualViewport?.height ?? 0
+        );
 
         const clearViewportVars = () => {
             rootStyle.removeProperty('--app-vh');
@@ -81,11 +91,24 @@ export const useMobileKeyboard = () => {
                 return;
             }
 
+            // Reset baseline height if device orientation / viewport width meaningfully changed
+            if (Math.abs(window.innerWidth - lastViewportWidthRef.current) > 40) {
+                lastViewportWidthRef.current = window.innerWidth;
+                maxViewportHeightRef.current = Math.max(window.innerHeight, vv.height);
+            } else {
+                maxViewportHeightRef.current = Math.max(
+                    maxViewportHeightRef.current,
+                    window.innerHeight,
+                    vv.height
+                );
+            }
+
             const { vh, safeOffsetTop, keyboardOpened, keyboardDismissed } = computeMobileViewportMetrics(
                 window.innerHeight,
                 vv.height,
                 vv.offsetTop,
-                wasViewportShrunkRef.current
+                wasViewportShrunkRef.current,
+                maxViewportHeightRef.current
             );
 
             rootStyle.setProperty('--app-vh', `${vh}px`);
@@ -103,9 +126,9 @@ export const useMobileKeyboard = () => {
             }
         };
 
-        const handleFocusIn = (e: FocusEvent) => {
+        const activateKeyboardState = (target: EventTarget | null) => {
             if (window.innerWidth >= MOBILE_BREAKPOINT) return;
-            if (!isTextEditableElement(e.target)) return;
+            if (!isTextEditableElement(target)) return;
 
             if (blurTimerRef.current !== null) {
                 window.clearTimeout(blurTimerRef.current);
@@ -113,6 +136,14 @@ export const useMobileKeyboard = () => {
             }
             setIsMobileKeyboardOpen(true);
             syncVisualViewport();
+        };
+
+        const handleFocusIn = (e: FocusEvent) => {
+            activateKeyboardState(e.target);
+        };
+
+        const handleInput = (e: Event) => {
+            activateKeyboardState(e.target);
         };
 
         const handleFocusOut = () => {
@@ -129,8 +160,12 @@ export const useMobileKeyboard = () => {
         };
 
         syncVisualViewport();
+        if (window.innerWidth < MOBILE_BREAKPOINT && isTextEditableElement(document.activeElement)) {
+            setIsMobileKeyboardOpen(true);
+        }
 
         document.addEventListener('focusin', handleFocusIn, true);
+        document.addEventListener('input', handleInput, true);
         document.addEventListener('focusout', handleFocusOut, true);
         window.addEventListener('resize', syncVisualViewport);
 
@@ -145,6 +180,7 @@ export const useMobileKeyboard = () => {
                 window.clearTimeout(blurTimerRef.current);
             }
             document.removeEventListener('focusin', handleFocusIn, true);
+            document.removeEventListener('input', handleInput, true);
             document.removeEventListener('focusout', handleFocusOut, true);
             window.removeEventListener('resize', syncVisualViewport);
             if (vv) {

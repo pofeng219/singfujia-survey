@@ -129,6 +129,18 @@ describe('3. 手機鍵盤可視區計算與輸入元素偵測 (useMobileKeyboard
         expect(dismissed.keyboardOpened).toBe(false);
         expect(dismissed.keyboardDismissed).toBe(true);
         expect(dismissed.safeOffsetTop).toBe(0);
+
+        // iOS WKWebView / LINE in-app browser: window.innerHeight also shrinks to 370 to match visualViewport
+        const wkWebViewResized = computeMobileViewportMetrics(370, 370, 0, true, 730);
+        expect(wkWebViewResized.vh).toBe(370);
+        expect(wkWebViewResized.safeOffsetTop).toBe(0);
+        expect(wkWebViewResized.keyboardOpened).toBe(true);
+        expect(wkWebViewResized.keyboardDismissed).toBe(false);
+
+        // Once WKWebView keyboard closes, both window.innerHeight and visualViewport return to ~730
+        const wkWebViewClosed = computeMobileViewportMetrics(730, 730, 0, true, 730);
+        expect(wkWebViewClosed.keyboardOpened).toBe(false);
+        expect(wkWebViewClosed.keyboardDismissed).toBe(true);
     });
 
     it('isTextEditableElement 應只針對可打字的輸入元素回傳 true，排除勾選框與唯讀欄位', () => {

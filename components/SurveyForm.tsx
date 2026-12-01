@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, ReactNode, useMemo, useDeferredValue, useCallback } from 'react';
-import { Save, Image as ImageIcon, FileText, Edit3, Eye, ArrowLeft, Trash2, Download, X, Sun, Moon, Check, Loader2, ChevronRight, FolderOpen, Cloud, CloudOff, WifiOff, HardDrive, AlertTriangle } from 'lucide-react';
+import { Save, Image as ImageIcon, FileText, Edit3, Eye, ArrowLeft, Trash2, Download, X, Sun, Moon, Check, Loader2, ChevronRight, ChevronUp, ChevronDown, FolderOpen, Cloud, CloudOff, WifiOff, HardDrive, AlertTriangle } from 'lucide-react';
 
 import { SurveyData, SurveyType, MobileTab } from '../types';
 import { createInitialState } from '../constants';
@@ -65,9 +65,14 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     const [highlightedField, setHighlightedField] = useState<string | null>(null);
     const [showHomeConfirm, setShowHomeConfirm] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [mobileBottomDockOpen, setMobileBottomDockOpen] = useState(false);
     const [showScrollTop, setShowScrollTop] = useState(false);
     const [scrollDirection, setScrollDirection] = useState<'up' | 'down'>('up');
     const lastScrollY = useRef(0);
+    const mobileBottomDockOpenRef = useRef(false);
+    const formTouchStartYRef = useRef<number | null>(null);
+    const dockTouchStartYRef = useRef<number | null>(null);
+    const dockGuardUntilRef = useRef<number>(0);
 
     const page1Ref = useRef<HTMLDivElement>(null);
     const page2Ref = useRef<HTMLDivElement>(null);
@@ -79,6 +84,27 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
     const isJumpingToError = useRef(false);
 
     useEffect(() => { dataRef.current = data; }, [data]);
+    useEffect(() => { mobileBottomDockOpenRef.current = mobileBottomDockOpen; }, [mobileBottomDockOpen]);
+
+    // Auto-collapse mobile bottom dock whenever virtual keyboard opens or tab switches
+    useEffect(() => {
+        if (isMobileKeyboardOpen) {
+            setMobileBottomDockOpen(false);
+        }
+    }, [isMobileKeyboardOpen]);
+
+    useEffect(() => {
+        setMobileBottomDockOpen(false);
+    }, [mobileTab]);
+
+    const openMobileBottomDock = useCallback((fromTouchMove = false) => {
+        if (fromTouchMove) {
+            dockGuardUntilRef.current = Date.now() + 260;
+        }
+        setMobileBottomDockOpen(true);
+    }, []);
+
+    const isDockActionGuarded = () => Date.now() < dockGuardUntilRef.current;
 
     // Custom Hooks: Parking rules, Draft/Case persistence + schemaVersion migration, JPG/PDF export
     const parkingLogic = useParkingLogic(data, setData, dataRef);
@@ -165,6 +191,9 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     setScrollDirection('down');
                 } else if (currentScrollY < lastScrollY.current - 10) {
                     setScrollDirection('up');
+                }
+                if (mobileBottomDockOpenRef.current && Math.abs(currentScrollY - lastScrollY.current) > 12) {
+                    setMobileBottomDockOpen(false);
                 }
                 lastScrollY.current = currentScrollY;
             }
@@ -399,6 +428,159 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
         sectionErrorIds
     };
 
+    const handleFormTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+        if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+        formTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+        if (mobileBottomDockOpen) {
+            setMobileBottomDockOpen(false);
+        }
+    };
+
+    const handleFormTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+        if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+        if (isMobileKeyboardOpen || mobileBottomDockOpen) return;
+        const touchY = e.touches[0]?.clientY;
+        const container = formScrollRef.current;
+        if (touchY === undefined || formTouchStartYRef.current === null || !container) return;
+        const rect = container.getBoundingClientRect();
+        // Reveal dock when user slides/moves finger down to the bottom edge
+        if (touchY - formTouchStartYRef.current > 18 && touchY >= rect.bottom - 56) {
+            openMobileBottomDock(true);
+        }
+    };
+
+    const handleFormTouchEnd = () => {
+        formTouchStartYRef.current = null;
+    };
+
+    const handleDockTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+        dockTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+    };
+
+    const handleDockTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+        const touchY = e.touches[0]?.clientY;
+        if (touchY === undefined || dockTouchStartYRef.current === null) return;
+        if (touchY - dockTouchStartYRef.current > 24) {
+            setMobileBottomDockOpen(false);
+            dockTouchStartYRef.current = null;
+        }
+    };
+
+    const handleDockTouchEnd = () => {
+        dockTouchStartYRef.current = null;
+    };
+
+    const handleDismissKeyboard = () => {
+        if (onDismissMobileKeyboard) {
+            onDismissMobileKeyboard();
+        } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        setMobileBottomDockOpen(true);
+    };
+
+    const renderSaveActionBarContent = (closeDockAfterAction: boolean) => (
+        <>
+            <div className={`flex items-center justify-end px-0.5 ${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold`}>
+                {syncStatus === 'syncing' ? (
+                    <span className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
+                        <Loader2 className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0 animate-spin`} />
+                        雲端同步中...
+                    </span>
+                ) : syncStatus === 'conflict' ? (
+                    <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                        <AlertTriangle className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                        雲端有較新版本（請點「存檔」確認）
+                    </span>
+                ) : !isOnline || syncStatus === 'offline' ? (
+                    <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                        <WifiOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                        {lastSavedAt ? `離線中・本機暫存 ${formatSavedTime(lastSavedAt)}` : '離線中・編輯將先暫存於本機'}
+                    </span>
+                ) : syncStatus === 'sync_failed' && lastSavedAt ? (
+                    <span className="inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-400">
+                        <CloudOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                        本機已暫存 {formatSavedTime(lastSavedAt)}（雲端待同步）
+                    </span>
+                ) : syncStatus === 'cloud_synced' && lastSavedAt ? (
+                    <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                        <Cloud className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} strokeWidth={2.5} />
+                        雲端已同步 {formatSavedTime(lastSavedAt)}
+                    </span>
+                ) : lastSavedAt ? (
+                    <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
+                        <HardDrive className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
+                        本機暫存 {formatSavedTime(lastSavedAt)}{!user ? '（未登入雲端）' : ''}
+                    </span>
+                ) : (
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                        尚未存檔（系統每分鐘自動備份）
+                    </span>
+                )}
+            </div>
+            <div className="flex justify-between gap-2.5 md:gap-3">
+                <button
+                    onClick={() => {
+                        if (closeDockAfterAction && isDockActionGuarded()) return;
+                        if (closeDockAfterAction) setMobileBottomDockOpen(false);
+                        openCaseManager();
+                    }}
+                    className={`flex-[1.35] bg-sky-50 text-sky-700 border-2 border-sky-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-700`}
+                >
+                    <FolderOpen className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 案件庫（含讀檔）
+                </button>
+                <button
+                    onClick={() => {
+                        if (closeDockAfterAction && isDockActionGuarded()) return;
+                        if (closeDockAfterAction) setMobileBottomDockOpen(false);
+                        saveDraft();
+                    }}
+                    className={`flex-1 bg-orange-50 text-orange-700 border-2 border-orange-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-orange-100 dark:bg-orange-900/40 dark:text-orange-400 dark:border-orange-700`}
+                >
+                    <Save className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 存檔
+                </button>
+                <button
+                    onClick={() => {
+                        if (closeDockAfterAction && isDockActionGuarded()) return;
+                        if (closeDockAfterAction) setMobileBottomDockOpen(false);
+                        clearDraft();
+                    }}
+                    className={`flex-1 bg-rose-50 text-rose-700 border-2 border-rose-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-rose-100 dark:bg-rose-900/40 dark:text-rose-400 dark:border-rose-700`}
+                >
+                    <Trash2 className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 清空
+                </button>
+            </div>
+        </>
+    );
+
+    const renderMobileTabButtons = (respectDockGuard: boolean) => (
+        <div className="bg-white border-t-2 border-slate-200 flex justify-around items-center pb-safe pt-1 dark:bg-slate-900 dark:border-slate-800">
+            <button
+                onClick={() => {
+                    if (respectDockGuard && isDockActionGuarded()) return;
+                    setMobileTab('edit');
+                    setMobileBottomDockOpen(false);
+                }}
+                className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'edit' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}
+            >
+                <Edit3 className={`w-6 h-6 mb-1 ${mobileTab === 'edit' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'edit' ? 2.5 : 2} />
+                <span className="text-lg font-black">填寫資料</span>
+            </button>
+            <div className="w-[2px] h-10 bg-slate-100 dark:bg-slate-800"></div>
+            <button
+                onClick={() => {
+                    if (respectDockGuard && isDockActionGuarded()) return;
+                    setMobileTab('preview');
+                    setMobileBottomDockOpen(false);
+                }}
+                className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'preview' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}
+            >
+                <Eye className={`w-6 h-6 mb-1 ${mobileTab === 'preview' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'preview' ? 2.5 : 2} />
+                <span className="text-lg font-black">預覽／匯出</span>
+            </button>
+        </div>
+    );
+
     return (
         <div className="relative w-full flex flex-col lg:flex-row h-full bg-slate-50 dark:bg-slate-950 overflow-hidden text-base transition-colors duration-300" style={highlightStyles}>
             {toastMsg && <Toast message={toastMsg} onClose={() => setToastMsg(null)} />}
@@ -459,7 +641,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
             <ImagePreviewModal isOpen={showImageModal} imageUrls={generatedImage} onClose={() => setShowImageModal(false)} />
             <ExportSuccessModal isOpen={showExportSuccessModal} onConfirm={() => { performReset(); setShowExportSuccessModal(false); }} onCancel={() => setShowExportSuccessModal(false)} />
 
-            <div className={`w-full lg:w-[600px] bg-slate-50 dark:bg-slate-950 shadow-2xl flex flex-col no-print z-40 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 absolute inset-0 lg:relative ${isMobileKeyboardOpen ? 'pb-0' : 'pb-[6rem]'} lg:pb-0 ${mobileTab === 'edit' ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-full lg:translate-x-0 lg:opacity-100 opacity-0 pointer-events-none lg:pointer-events-auto'}`}>
+            <div className={`w-full lg:w-[600px] bg-slate-50 dark:bg-slate-950 shadow-2xl flex flex-col no-print z-40 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 absolute inset-0 lg:relative pb-0 ${mobileTab === 'edit' ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-full lg:translate-x-0 lg:opacity-100 opacity-0 pointer-events-none lg:pointer-events-auto'}`}>
                 {/* Top Action Bar */}
                 <div className={`${themeBg} absolute top-0 left-0 right-0 flex flex-col shadow-md z-50 transition-transform duration-300 ${isMobileKeyboardOpen ? '-translate-y-full pointer-events-none lg:translate-y-0 lg:pointer-events-auto' : (scrollDirection === 'down' ? '-translate-y-[calc(100%-8px)] opacity-90' : 'translate-y-0 opacity-100')}`}>
                     <div className="flex justify-between items-center w-full gap-2 p-3 md:p-4">
@@ -506,7 +688,13 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 </div>
 
                 <div className="relative flex-grow flex flex-col min-h-0">
-                    <div ref={formScrollRef} className={`flex-grow overflow-y-auto min-h-0 px-4 ${isMobileKeyboardOpen ? 'pb-40 lg:pb-8' : 'pb-8'} pt-[84px] md:px-6 md:pt-[92px] space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300`}>
+                    <div
+                        ref={formScrollRef}
+                        onTouchStart={handleFormTouchStart}
+                        onTouchMove={handleFormTouchMove}
+                        onTouchEnd={handleFormTouchEnd}
+                        className={`flex-grow overflow-y-auto min-h-0 px-4 md:px-6 ${isMobileKeyboardOpen ? 'pt-4 pb-28 lg:pt-[92px] lg:pb-8' : 'pt-[84px] pb-16 md:pt-[92px] lg:pb-8'} space-y-6 bg-slate-50 dark:bg-slate-950 relative transition-colors duration-300`}
+                    >
                         <ErrorBoundary>
                             {activeStep === 1 && <Step1 {...stepProps} />}
                             {activeStep === 2 && <Step2 {...stepProps} />}
@@ -562,11 +750,11 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     </div>
 
                     {/* Scroll To Top Button */}
-                    {showScrollTop && (!isMobile || mobileTab === 'edit') && !exporting && !isMobileKeyboardOpen && (
+                    {showScrollTop && (!isMobile || mobileTab === 'edit') && !exporting && !isMobileKeyboardOpen && !mobileBottomDockOpen && (
                         <button
                             type="button"
                             onClick={scrollToTop}
-                            className="absolute bottom-4 right-4 z-40 p-3.5 rounded-full bg-sky-600 text-white shadow-xl hover:bg-sky-700 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 border-4 border-white dark:border-slate-800"
+                            className="absolute bottom-11 lg:bottom-4 right-4 z-40 p-3.5 rounded-full bg-sky-600 text-white shadow-xl hover:bg-sky-700 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 border-4 border-white dark:border-slate-800"
                             aria-label="Scroll to top"
                         >
                             <svg
@@ -587,21 +775,16 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     )}
                 </div>
 
+                {/* Mobile Keyboard Active Bar: Always visible directly above software keyboard */}
                 {isMobileKeyboardOpen && mobileTab === 'edit' && (
-                    <div className="lg:hidden px-3 py-2 bg-white/95 backdrop-blur-md border-t-2 border-sky-300 dark:bg-slate-900/95 dark:border-sky-700 flex items-center justify-between gap-3 shadow-[0_-6px_20px_-6px_rgba(2,132,199,0.25)] shrink-0 relative z-50">
+                    <div className="lg:hidden px-3 py-2 bg-white/95 backdrop-blur-md border-t-2 border-sky-400 dark:bg-slate-900/95 dark:border-sky-600 flex items-center justify-between gap-3 shadow-[0_-6px_20px_-6px_rgba(2,132,199,0.3)] shrink-0 relative z-50">
                         <span className={`${isStandard ? 'text-xs' : 'text-base'} font-bold text-slate-600 dark:text-slate-300 truncate`}>
-                            輸入完點右側即可顯示存檔列
+                            輸入完點右側即可收起鍵盤
                         </span>
                         <button
                             type="button"
                             onMouseDown={e => e.preventDefault()}
-                            onClick={() => {
-                                if (onDismissMobileKeyboard) {
-                                    onDismissMobileKeyboard();
-                                } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
-                                    document.activeElement.blur();
-                                }
-                            }}
+                            onClick={handleDismissKeyboard}
                             className={`shrink-0 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-black rounded-xl shadow-md border-b-[3px] border-sky-800 active:border-b-0 active:translate-y-[2px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${isStandard ? 'px-4 py-2 text-sm' : 'px-5 py-2.5 text-lg'}`}
                         >
                             <Check className={isStandard ? 'w-4 h-4' : 'w-5 h-5'} strokeWidth={3} />
@@ -610,55 +793,9 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                     </div>
                 )}
 
-                <div className={`px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 ${isMobileKeyboardOpen ? 'hidden lg:flex' : 'flex'} flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto`}>
-                    <div className={`flex items-center justify-end px-0.5 ${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold`}>
-                        {syncStatus === 'syncing' ? (
-                            <span className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
-                                <Loader2 className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0 animate-spin`} />
-                                雲端同步中...
-                            </span>
-                        ) : syncStatus === 'conflict' ? (
-                            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                                <AlertTriangle className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
-                                雲端有較新版本（請點「存檔」確認）
-                            </span>
-                        ) : !isOnline || syncStatus === 'offline' ? (
-                            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                                <WifiOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
-                                {lastSavedAt ? `離線中・本機暫存 ${formatSavedTime(lastSavedAt)}` : '離線中・編輯將先暫存於本機'}
-                            </span>
-                        ) : syncStatus === 'sync_failed' && lastSavedAt ? (
-                            <span className="inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-400">
-                                <CloudOff className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
-                                本機已暫存 {formatSavedTime(lastSavedAt)}（雲端待同步）
-                            </span>
-                        ) : syncStatus === 'cloud_synced' && lastSavedAt ? (
-                            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                                <Cloud className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} strokeWidth={2.5} />
-                                雲端已同步 {formatSavedTime(lastSavedAt)}
-                            </span>
-                        ) : lastSavedAt ? (
-                            <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-400">
-                                <HardDrive className={`${isStandard ? 'w-3.5 h-3.5' : 'w-5 h-5'} shrink-0`} />
-                                本機暫存 {formatSavedTime(lastSavedAt)}{!user ? '（未登入雲端）' : ''}
-                            </span>
-                        ) : (
-                            <span className="text-slate-500 dark:text-slate-400 font-medium">
-                                尚未存檔（系統每分鐘自動備份）
-                            </span>
-                        )}
-                    </div>
-                    <div className="flex justify-between gap-2.5 md:gap-3">
-                        <button onClick={openCaseManager} className={`flex-[1.35] bg-sky-50 text-sky-700 border-2 border-sky-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-700`}>
-                            <FolderOpen className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 案件庫（含讀檔）
-                        </button>
-                        <button onClick={saveDraft} className={`flex-1 bg-orange-50 text-orange-700 border-2 border-orange-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-orange-100 dark:bg-orange-900/40 dark:text-orange-400 dark:border-orange-700`}>
-                            <Save className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 存檔
-                        </button>
-                        <button onClick={clearDraft} className={`flex-1 bg-rose-50 text-rose-700 border-2 border-rose-400 ${isStandard ? 'py-3 px-2 text-sm sm:text-base md:text-lg' : 'py-3.5 px-2.5 text-base sm:text-xl md:text-2xl'} rounded-xl transition-all duration-150 flex justify-center items-center gap-1.5 font-extrabold whitespace-nowrap active:scale-95 hover:bg-rose-100 dark:bg-rose-900/40 dark:text-rose-400 dark:border-rose-700`}>
-                            <Trash2 className={`${isStandard ? 'w-5 h-5' : 'w-6 h-6'} shrink-0`} strokeWidth={2.5} /> 清空
-                        </button>
-                    </div>
+                {/* Desktop Save Status & Action Bar (always visible on lg+) */}
+                <div className="hidden lg:flex px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto">
+                    {renderSaveActionBarContent(false)}
                 </div>
             </div>
 
@@ -676,17 +813,55 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                 </div>
             </div>
 
-            <div className={`lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 ${isMobileKeyboardOpen ? 'hidden' : 'flex'} justify-around items-center pb-safe pt-1 z-50 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)] dark:bg-slate-900 dark:border-slate-800`}>
-                <button onClick={() => setMobileTab('edit')} className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'edit' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}>
-                    <Edit3 className={`w-6 h-6 mb-1 ${mobileTab === 'edit' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'edit' ? 2.5 : 2} />
-                    <span className="text-lg font-black">填寫資料</span>
-                </button>
-                <div className="w-[2px] h-10 bg-slate-100 dark:bg-slate-800"></div>
-                <button onClick={() => setMobileTab('preview')} className={`flex flex-col items-center justify-center w-full py-2 transition-colors duration-200 ${mobileTab === 'preview' ? 'text-slate-900 bg-slate-50 dark:text-white dark:bg-slate-800' : 'text-slate-400 dark:text-slate-400'}`}>
-                    <Eye className={`w-6 h-6 mb-1 ${mobileTab === 'preview' ? 'fill-slate-900 dark:fill-white' : ''}`} strokeWidth={mobileTab === 'preview' ? 2.5 : 2} />
-                    <span className="text-lg font-black">預覽／匯出</span>
-                </button>
-            </div>
+            {/* Mobile Edit Mode: Slim Bottom Edge Trigger Zone (reveals save/tab dock when hand moves here) */}
+            {mobileTab === 'edit' && !isMobileKeyboardOpen && !mobileBottomDockOpen && (
+                <div
+                    onTouchMove={() => openMobileBottomDock(true)}
+                    onMouseEnter={() => openMobileBottomDock(false)}
+                    onClick={() => openMobileBottomDock(false)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="展開存檔與切換列"
+                    className="lg:hidden absolute bottom-0 left-0 right-0 z-50 pb-safe pt-1.5 pb-1 flex flex-col items-center justify-center bg-gradient-to-t from-white/95 via-white/85 to-transparent dark:from-slate-900/95 dark:via-slate-900/85 cursor-pointer select-none"
+                >
+                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 dark:bg-slate-800/95 border border-slate-300/90 dark:border-slate-600 shadow-sm text-slate-600 dark:text-slate-300">
+                        <ChevronUp className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" strokeWidth={3} />
+                        <span className={`${isStandard ? 'text-xs' : 'text-sm'} font-bold whitespace-nowrap`}>移至此處開啟存檔／切換列</span>
+                    </div>
+                </div>
+            )}
+
+            {/* Mobile Edit Mode: Auto-Hiding Bottom Dock (Save Bar + Tab Switcher) */}
+            {mobileTab === 'edit' && !isMobileKeyboardOpen && (
+                <div
+                    onTouchStart={handleDockTouchStart}
+                    onTouchMove={handleDockTouchMove}
+                    onTouchEnd={handleDockTouchEnd}
+                    onMouseLeave={() => setMobileBottomDockOpen(false)}
+                    className={`lg:hidden absolute bottom-0 left-0 right-0 z-50 flex flex-col bg-white/95 backdrop-blur-md dark:bg-slate-900/95 shadow-[0_-8px_28px_-6px_rgba(15,23,42,0.18)] border-t-2 border-slate-200 dark:border-slate-700 transition-transform duration-200 ease-out ${mobileBottomDockOpen ? 'translate-y-0 pointer-events-auto' : 'translate-y-full pointer-events-none'}`}
+                >
+                    <button
+                        type="button"
+                        onClick={() => setMobileBottomDockOpen(false)}
+                        className="w-full py-1.5 flex items-center justify-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b border-slate-100 dark:border-slate-800"
+                        aria-label="收合存檔與切換列"
+                    >
+                        <ChevronDown className="w-4 h-4" strokeWidth={2.5} />
+                        <span>向下滑或點此收合</span>
+                    </button>
+                    <div className="px-3 pt-2 pb-2.5 flex flex-col gap-2">
+                        {renderSaveActionBarContent(true)}
+                    </div>
+                    {renderMobileTabButtons(true)}
+                </div>
+            )}
+
+            {/* Mobile Preview Mode: Keep Bottom Tab Switcher visible for easy return to Edit */}
+            {mobileTab === 'preview' && !isMobileKeyboardOpen && (
+                <div className="lg:hidden absolute bottom-0 left-0 right-0 z-50 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)]">
+                    {renderMobileTabButtons(false)}
+                </div>
+            )}
 
             {isMobile && mobileTab === 'preview' && !exporting && (
                 <>
