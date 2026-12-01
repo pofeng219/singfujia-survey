@@ -362,6 +362,7 @@ export const FormInput: React.FC<{
     highlighted?: boolean;
     className?: string;
 }> = ({ id, label, value, onChange, placeholder, highlighted = false, className = '' }) => {
+    const inputRef = useRef<HTMLInputElement>(null);
     const mode = useInterface();
     const isStandard = mode === 'standard';
     const labelSize = isStandard ? 'text-[18px] md:text-[20px]' : 'dynamic-text-h2';
@@ -370,18 +371,36 @@ export const FormInput: React.FC<{
     return (
         <div id={id} className={`transition-all duration-500 rounded-xl p-2 -m-2 ${highlighted ? 'error-highlight-anim' : ''} ${className}`}>
             <label className={`block text-slate-800 font-black mb-2 ${labelSize} text-left dark:text-slate-100`}>{label}</label>
-            <input 
-                type="text" 
-                className={`full-width-input ${inputSize} border-2 border-slate-300 focus:border-sky-400 focus:ring-4 focus:ring-[#E0F2FE] focus:bg-white dark:focus:bg-yellow-900/20`} 
-                value={value || ''} 
-                onChange={e => onChange(e.target.value)}
-                onBlur={() => {
-                    const normalized = normalizeVoiceText(value || '');
-                    if (normalized !== (value || '')) onChange(normalized);
-                }}
-                placeholder={placeholder} 
-                autoComplete="off" 
-            />
+            <div className={`relative w-full ${isStandard ? 'mt-2' : 'mt-3'}`}>
+                <input 
+                    ref={inputRef}
+                    type="text" 
+                    className={`full-width-input ${inputSize} !mt-0 pr-12 border-2 border-slate-300 focus:border-sky-400 focus:ring-4 focus:ring-[#E0F2FE] focus:bg-white dark:focus:bg-yellow-900/20`} 
+                    value={value || ''} 
+                    onChange={e => onChange(e.target.value)}
+                    onBlur={() => {
+                        const normalized = normalizeVoiceText(value || '');
+                        if (normalized !== (value || '')) onChange(normalized);
+                    }}
+                    placeholder={placeholder} 
+                    autoComplete="off" 
+                />
+                {value && (
+                    <button
+                        type="button"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => {
+                            onChange('');
+                            inputRef.current?.focus();
+                        }}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 bg-slate-200 rounded-full text-slate-500 hover:bg-slate-300 hover:text-slate-700 active:scale-90 transition-all dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600 dark:hover:text-slate-200"
+                        title="清除內容"
+                        aria-label={`清除${label}`}
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
+                )}
+            </div>
         </div>
     );
 };
