@@ -558,6 +558,13 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
       }
     }, [previewPage, totalPages, setPreviewPage]);
 
+    const formatPreviewVersion = (ver?: string) => {
+      const raw = (ver || "").trim();
+      if (!raw) return "";
+      const normalized = raw.replace(/版$/, "");
+      return normalized.startsWith("表單版次") ? normalized : `表單版次${normalized}`;
+    };
+
     const renderPageHeader = (pageNum: number, showVersion: boolean) => (
       <div
         className={`flex justify-between items-end border-b-[5px] border-[#009FE3] pb-0 ${isStandard ? "mb-4 mt-4" : "mb-3 mt-3"} relative w-full shrink-0`}
@@ -574,7 +581,7 @@ export const SurveyPreview = React.memo<SurveyPreviewProps>(
         <div
           className={`${isStandard ? "text-[16px] py-1.5" : "text-[18px] py-1.5"} font-bold text-white bg-[#009FE3] px-4 rounded-t-lg translate-y-[5px]`}
         >
-          【{getPageLabel(pageNum)}】{showVersion ? data?.version : ""}
+          【{getPageLabel(pageNum)}】{showVersion ? formatPreviewVersion(data?.version) : ""}
         </div>
       </div>
     );

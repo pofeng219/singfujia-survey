@@ -67,7 +67,7 @@ export const createInitialState = (): SurveyData => ({
     factory_spec_unknown: false,
     factory_height: '', factory_width: '', factory_depth: '', factory_floor_height: '',
     factory_floor_condition: [], factory_floor_condition_other: '',
-    factory_fire_safety: [], factory_fire_safety_other: '', factory_fire_inspection: '',
+    factory_fire_safety: [], factory_fire_safety_other: '', factory_fire_inspection: '', factory_fire_inspection_date: '',
     factory_elevator: '', factory_elevator_status: '', factory_elevator_capacity: '', factory_elevator_dim: '', factory_elevator_door_dim: '',
     factory_crane: '', factory_crane_desc: '', factory_crane_status: '', factory_crane_tonnage: '', factory_crane_quantity: '',
     factory_waste: '', factory_waste_has_detail: '', factory_waste_desc: '',

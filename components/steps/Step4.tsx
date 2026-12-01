@@ -41,7 +41,7 @@ export const Step4 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
             {type === 'factory' && !hideLandDetails && (
                  <LandQuestionsGroup 
                     data={data} setData={setData} update={update}
-                    titles={{ q3: `${landQ3Num}. 土地鑑界與界標現況與產權與使用糾紛現況`, q4: `${landQ4Num}. 土地徵收預定地與重測區現況` }}
+                    titles={{ q3: `${landQ3Num}. 土地鑑界、界標、產權及使用糾紛現況`, q4: `${landQ4Num}. 土地徵收預定地與重測區現況` }}
                     ids={{ q3: "section-land-q3", q4: "section-land-q4" }}
                     highlightedId={highlightedField}
                     hideQ2={true}

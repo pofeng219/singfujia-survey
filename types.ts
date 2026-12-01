@@ -177,6 +177,7 @@ export interface SurveyData {
     factory_fire_safety: string[]; // 消防設施
     factory_fire_safety_other: string;
     factory_fire_inspection: string; // New: 定期做消防檢測
+    factory_fire_inspection_date: string; // New: 最近檢測日期或檢測紀錄
     
     factory_elevator: string; // 貨梯
     factory_elevator_status: string; // New: Status string (Working/Broken/Off)

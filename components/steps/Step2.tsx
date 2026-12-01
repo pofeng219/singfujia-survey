@@ -89,7 +89,7 @@ export const Step2 = React.memo<StepProps>(({ data, setData, update, toggleArr, 
                     <UtilitiesSection data={data} setData={setData} title="1. 電、水與其他設施使用現況" type={type} id="section-land-q1" highlightedId={highlightedField} status={getStatus('section-land-q1')} />
                     <LandQuestionsGroup 
                         data={data} setData={setData} update={update}
-                        titles={{ q2: '', q3: '2. 土地鑑界與界標現況與產權與使用糾紛現況', q4: '3. 土地徵收預定地與重測區現況' }}
+                        titles={{ q2: '', q3: '2. 土地鑑界、界標、產權及使用糾紛現況', q4: '3. 土地徵收預定地與重測區現況' }}
                         ids={{ q2: 'section-land-q2-hidden', q3: 'section-land-q3', q4: 'section-land-q4' }}
                         highlightedId={highlightedField}
                         hideQ2={true}

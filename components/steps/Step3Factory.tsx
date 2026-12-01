@@ -52,7 +52,7 @@ export const Step3Factory = React.memo<StepProps>(({ data, setData, update, togg
                                     disabled={data.factory_spec_unknown}
                                 />
                                 {getFactoryHeightLabel(data.propertyType) === '滴水高度' && (
-                                    <p className="text-red-500 text-sm mt-1 font-bold">※滴水高度：屋頂最低緣至地面</p>
+                                    <p className="text-red-500 text-sm mt-1 font-bold">※滴水高度：屋頂最低處至地面之垂直高度</p>
                                 )}
                             </div>
                             <UnitInput
@@ -104,7 +104,21 @@ export const Step3Factory = React.memo<StepProps>(({ data, setData, update, togg
                         <AccordionRadio
                             options={['是', '否']}
                             value={data.factory_fire_inspection || ''}
-                            onChange={v => update('factory_fire_inspection', v)}
+                            onChange={v => setData(p => ({
+                                ...p,
+                                factory_fire_inspection: v,
+                                factory_fire_inspection_date: v === '是' ? p.factory_fire_inspection_date : ''
+                            }))}
+                            renderDetail={(opt) => opt === '是' ? (
+                                <SubItemHighlight>
+                                    <p className="font-bold text-slate-700 dark:text-slate-200 mb-2">最近檢測日期或檢測紀錄</p>
+                                    <DetailInput
+                                        value={data.factory_fire_inspection_date || ''}
+                                        onChange={v => update('factory_fire_inspection_date', v)}
+                                        placeholder="輸入日期"
+                                    />
+                                </SubItemHighlight>
+                            ) : null}
                         />
                     </QuestionBlock>
 

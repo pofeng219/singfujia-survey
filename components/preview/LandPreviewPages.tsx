@@ -284,7 +284,7 @@ export const getLandPreviewBlocks = (data: SurveyData): PreviewBlock[] => {
       node: (
         <LandDisputeBlock
           data={data}
-          title="2. 土地鑑界與界標現況與產權與使用糾紛現況"
+          title="2. 土地鑑界、界標、產權及使用糾紛現況"
         />
       ),
     },

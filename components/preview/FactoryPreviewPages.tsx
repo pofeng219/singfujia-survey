@@ -244,6 +244,10 @@ export const getFactoryPreviewBlocks = (
                     }
                   >
                     {data.factory_fire_inspection}
+                    {data.factory_fire_inspection === "是" &&
+                    data.factory_fire_inspection_date?.trim()
+                      ? `（最近檢測日期或檢測紀錄：${data.factory_fire_inspection_date.trim()}）`
+                      : ""}
                   </span>
                 </div>
                 <div>
@@ -577,7 +581,7 @@ export const getFactoryPreviewBlocks = (
   });
 
   if (!hideLandDetails) {
-    const q3Title = `${++idx}. 土地鑑界與界標現況與產權與使用糾紛現況`;
+    const q3Title = `${++idx}. 土地鑑界、界標、產權及使用糾紛現況`;
     const q4Title = `${++idx}. 土地徵收預定地與重測區現況`;
     blocks.push({
       id: "factory-land-dispute",

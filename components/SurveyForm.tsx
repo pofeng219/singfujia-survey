@@ -679,7 +679,6 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                            <span className="hidden sm:inline-block bg-black/20 px-2 py-1 rounded-lg text-white text-[10px] md:text-xs font-bold tracking-wider">{data?.version}</span>
                             <button onClick={toggleTheme} className="p-1.5 md:p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-colors shrink-0" aria-label="Toggle Theme">
                                 {isDarkMode ? <Sun className="w-4 h-4 md:w-5 md:h-5" /> : <Moon className="w-4 h-4 md:w-5 md:h-5" />}
                             </button>

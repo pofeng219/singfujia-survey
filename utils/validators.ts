@@ -517,6 +517,7 @@ export const validateForm = (d: SurveyData, type: SurveyType): ValidationError[]
         const hasOtherFloor = d.factory_floor_condition?.includes('其他未列項目');
         v.requireIf(hasOtherFloor || false, d.factory_floor_condition_other, "section-factory-struct", "5. 請填寫地板狀況「其他」說明", s3);
         v.require(d.factory_fire_inspection, "section-factory-struct", "5. 定期做消防檢測未填寫", s3);
+        v.requireIf(d.factory_fire_inspection === '是', d.factory_fire_inspection_date, "section-factory-struct", "5. 請填寫最近檢測日期或檢測紀錄", s3);
         v.requireCheckboxGroup(true, d.factory_fire_safety, false, "section-factory-struct", "5. 消防設施未填寫", s3);
         v.requireIf(d.factory_fire_safety?.includes('其他未列項目') || false, d.factory_fire_safety_other, "section-factory-struct", "5. 請填寫消防設施「其他」說明", s3);
         

@@ -153,7 +153,7 @@ export const LandQuestionsGroup = ({ data, setData, update, titles, ids, highlig
                 isOpen={showLandQ3Guide}
                 onClose={() => setShowLandQ3Guide(false)}
                 imageSrc="https://lh3.googleusercontent.com/d/1t44fX-PvFxEuwwTAi7hgf-IvGlSDUGJc"
-                title="土地鑑界與界標現況與產權與使用糾紛現況真實案例"
+                title="土地鑑界、界標、產權及使用糾紛現況真實案例"
             />
         </>
     );
