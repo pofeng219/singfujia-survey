@@ -48,9 +48,10 @@ interface SurveyFormProps {
     isDarkMode: boolean;
     toggleTheme: () => void;
     isMobileKeyboardOpen?: boolean;
+    onDismissMobileKeyboard?: () => void;
 }
 
-export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode, toggleTheme, isMobileKeyboardOpen = false }) => {
+export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode, toggleTheme, isMobileKeyboardOpen = false, onDismissMobileKeyboard }) => {
     const { user } = useAuth();
     const mode = useInterface();
     const isStandard = mode === 'standard';
@@ -585,6 +586,29 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({ type, onBack, isDarkMode
                         </button>
                     )}
                 </div>
+
+                {isMobileKeyboardOpen && mobileTab === 'edit' && (
+                    <div className="lg:hidden px-3 py-2 bg-white/95 backdrop-blur-md border-t-2 border-sky-300 dark:bg-slate-900/95 dark:border-sky-700 flex items-center justify-between gap-3 shadow-[0_-6px_20px_-6px_rgba(2,132,199,0.25)] shrink-0 relative z-50">
+                        <span className={`${isStandard ? 'text-xs' : 'text-base'} font-bold text-slate-600 dark:text-slate-300 truncate`}>
+                            輸入完點右側即可顯示存檔列
+                        </span>
+                        <button
+                            type="button"
+                            onMouseDown={e => e.preventDefault()}
+                            onClick={() => {
+                                if (onDismissMobileKeyboard) {
+                                    onDismissMobileKeyboard();
+                                } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+                                    document.activeElement.blur();
+                                }
+                            }}
+                            className={`shrink-0 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-black rounded-xl shadow-md border-b-[3px] border-sky-800 active:border-b-0 active:translate-y-[2px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${isStandard ? 'px-4 py-2 text-sm' : 'px-5 py-2.5 text-lg'}`}
+                        >
+                            <Check className={isStandard ? 'w-4 h-4' : 'w-5 h-5'} strokeWidth={3} />
+                            完成輸入
+                        </button>
+                    </div>
+                )}
 
                 <div className={`px-3 pt-2 pb-3 md:px-4 md:pt-2.5 md:pb-4 bg-white/90 backdrop-blur-md border-t border-slate-200/70 dark:bg-slate-900/90 dark:border-slate-800/70 ${isMobileKeyboardOpen ? 'hidden lg:flex' : 'flex'} flex-col gap-2 shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)] shrink-0 relative z-40 mt-auto`}>
                     <div className={`flex items-center justify-end px-0.5 ${isStandard ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-bold`}>

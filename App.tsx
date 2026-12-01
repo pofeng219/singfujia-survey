@@ -52,7 +52,7 @@ const AppContent = () => {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
     const systemTypeRef = useRef<SurveyType | null>(null);
-    const { isMobileKeyboardOpen } = useMobileKeyboard();
+    const { isMobileKeyboardOpen, dismissMobileKeyboard } = useMobileKeyboard();
 
     useEffect(() => {
         systemTypeRef.current = systemType;
@@ -230,6 +230,7 @@ const AppContent = () => {
                         isDarkMode={isDarkMode} 
                         toggleTheme={toggleTheme}
                         isMobileKeyboardOpen={isMobileKeyboardOpen}
+                        onDismissMobileKeyboard={dismissMobileKeyboard}
                     />
                 </InterfaceContext.Provider>
             </div>

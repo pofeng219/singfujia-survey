@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 const MOBILE_BREAKPOINT = 1024;
 const KEYBOARD_HEIGHT_DROP_THRESHOLD = 120;
@@ -155,5 +155,20 @@ export const useMobileKeyboard = () => {
         };
     }, []);
 
-    return { isMobileKeyboardOpen };
+    const dismissMobileKeyboard = useCallback(() => {
+        if (blurTimerRef.current !== null && typeof window !== 'undefined') {
+            window.clearTimeout(blurTimerRef.current);
+            blurTimerRef.current = null;
+        }
+        if (typeof document !== 'undefined' && typeof HTMLElement !== 'undefined') {
+            const activeEl = document.activeElement;
+            if (activeEl instanceof HTMLElement) {
+                activeEl.blur();
+            }
+        }
+        wasViewportShrunkRef.current = false;
+        setIsMobileKeyboardOpen(false);
+    }, []);
+
+    return { isMobileKeyboardOpen, dismissMobileKeyboard };
 };
